@@ -1,0 +1,15 @@
+{
+	// use our projects version of ts for intellisense
+	"typescript.tsdk": "./node_modules/typescript/lib",
+	"typescript.tsserver.watchOptions": {
+		"watchFile": "fixedPollingInterval",
+		"excludeDirectories": ["**/node_modules", "**/dist"]
+	},
+	"editor.formatOnSave": true,
+	// disable default javascript formatter
+	"javascript.format.enable": false,
+	// disable default typescript formatter
+	"typescript.format.enable": false,
+	// disable default json formatter
+	"json.format.enable": false
+}

@@ -1,0 +1,39 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Jira Updater") {
+
+    description("Update the Jira status of issues in a commit.")
+
+    logRotator {
+        daysToKeep(45)
+    }
+
+    properties {
+    }
+
+    parameters {
+        stringParam('LastCommitHash', '', 'The git commit hash of the previous successful build')
+        stringParam('CurrentCommitHash', '', 'The git commit hash of the current build')
+        stringParam('StatusName', '', 'Deployed, Deploying, or Ready to Deploy')
+        booleanParam('WhatIf', false, 'When true, simply prints what it would have done')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('${CurrentCommitHash}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/jira_updater/jira_updater.jenkinsfile')
+        }
+    }
+}

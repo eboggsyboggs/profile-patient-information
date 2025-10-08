@@ -1,0 +1,33 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentpx_d6_j17_n20-latest"
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Deploy Support Environments'){
+            steps {
+                parallel(
+                    prodMirror: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'Prodmirror'),
+                            string(name: 'BranchSpec', value: env.GIT_BRANCH)
+                        ]
+                    },
+                    prodSupport: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'Prodsupport'),
+                            string(name: 'BranchSpec', value: env.GIT_BRANCH)
+                        ]
+                    }
+                )
+            }
+        }
+    }
+}

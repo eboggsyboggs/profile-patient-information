@@ -1,0 +1,45 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentwhitesource_d7_j17_n20-latest"
+        }
+    }
+
+    environment {
+        WS_USER_KEY = credentials('px_ws_user_key')
+        WS_ORG_TOKEN = credentials('px_ws_org_token')
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Install Frontend and CDN Dependencies'){
+          steps {
+              sh 'pnpm -v'
+              sh 'pnpm i'
+              dir('cdn') {
+                  sh 'pnpm i --ignore-workspace'
+              }
+          }
+        }
+        stage('SCA - Whitesource Scan') {
+          steps {
+            pwsh '''
+                Import-Module PXJenkins -Force -DisableNameChecking
+
+                \$branch = $ENV:sourceBranch
+                Write-Host $branch
+                PXJ-RunWhitesourceScan -ORG_TOKEN $ENV:WS_ORG_TOKEN -USER_KEY $ENV:WS_USER_KEY -PRODUCT "Patient Experience (AUS)" -PROJECT "-CICD [\$branch]"
+            '''
+          }
+          post {
+              always {
+                  archiveArtifacts allowEmptyArchive: true, artifacts: 'attestation-records/whitesource_report.txt'
+              }
+          }
+      }
+    }
+}

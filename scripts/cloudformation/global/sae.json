@@ -1,0 +1,356 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"EnvironmentSuffix": {
+			"Type": "String",
+			"Default": ""
+		},
+		"LoggingBucket": {
+			"Type": "String",
+			"Default": "arn:aws:s3:::athn-infosec-sae-logs"
+		},
+		"RepoAbbr": {
+			"Type": "String"
+		},
+		"ExistingSAERoleName": {
+			"Type": "String"
+		},
+		"ExistingSAERoleArn": {
+			"Type": "String"
+		},
+		"XMattersSNS": {
+			"Type": "String"
+		}
+	},
+	"Mappings": {
+		"AccountMap": {
+			"224036907731": {
+				"AccountType": "prod"
+			},
+			"054212416666": {
+				"AccountType": "nonprod"
+			},
+			"316774175058": {
+				"AccountType": "prod"
+			},
+			"466719967481": {
+				"AccountType": "nonprod"
+			},
+			"950060360966": {
+				"AccountType": "prod"
+			},
+			"511161500954": {
+				"AccountType": "nonprod"
+			},
+			"361419287905": {
+				"AccountType": "prod"
+			},
+			"912771695505": {
+				"AccountType": "nonprod"
+			}
+		}
+	},
+	"Conditions": {
+		"CreateSAERole": {
+			"Fn::Equals": ["", { "Ref": "ExistingSAERoleArn" }]
+		}
+	},
+	"Resources": {
+		"Role": {
+			"Condition": "CreateSAERole",
+			"Type": "AWS::IAM::Role",
+			"DeletionPolicy": "Retain",
+			"UpdateReplacePolicy": "Retain",
+			"Properties": {
+				"RoleName": {
+					"Fn::Join": [
+						"-",
+						[
+							{ "Fn::Sub": "${RepoAbbr}${EnvironmentSuffix}" },
+							{
+								"Fn::FindInMap": [
+									"AccountMap",
+									{ "Ref": "AWS::AccountId" },
+									"AccountType"
+								]
+							},
+							"SAE-InfoSecFirehoseRole"
+						]
+					]
+				},
+				"AssumeRolePolicyDocument": {
+					"Version": "2012-10-17",
+					"Statement": [
+						{
+							"Sid": "",
+							"Effect": "Allow",
+							"Principal": {
+								"Service": "firehose.amazonaws.com"
+							},
+							"Action": "sts:AssumeRole",
+							"Condition": {
+								"StringEquals": {
+									"sts:ExternalId": {
+										"Ref": "AWS::AccountId"
+									}
+								}
+							}
+						}
+					]
+				},
+				"PermissionsBoundary": {
+					"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:policy/DeveloperBoundaryPolicy"
+				},
+				"Policies": [
+					{
+						"PolicyName": "Firehose_Delivery_Policy",
+						"PolicyDocument": {
+							"Version": "2012-10-17",
+							"Statement": [
+								{
+									"Effect": "Allow",
+									"Action": [
+										"s3:AbortMultipartUpload",
+										"s3:GetBucketLocation",
+										"s3:GetObject",
+										"s3:ListBucket",
+										"s3:ListBucketMultipartUploads",
+										"s3:PutObject",
+										"s3:PutObjectAcl"
+									],
+									"Resource": [
+										{
+											"Ref": "LoggingBucket"
+										},
+										{
+											"Fn::Join": [
+												"",
+												[
+													{
+														"Ref": "LoggingBucket"
+													},
+													"*"
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		"DeliveryStream": {
+			"Type": "AWS::KinesisFirehose::DeliveryStream",
+			"Properties": {
+				"DeliveryStreamName": {
+					"Fn::Join": [
+						"",
+						[
+							{
+								"Ref": "RepoAbbr"
+							},
+							"-SAE-Logging",
+							{
+								"Ref": "EnvironmentSuffix"
+							}
+						]
+					]
+				},
+				"DeliveryStreamType": "DirectPut",
+				"ExtendedS3DestinationConfiguration": {
+					"BucketARN": {
+						"Ref": "LoggingBucket"
+					},
+					"BufferingHints": {
+						"IntervalInSeconds": 300,
+						"SizeInMBs": 50
+					},
+					"CompressionFormat": "UNCOMPRESSED",
+					"Prefix": {
+						"Fn::Join": [
+							"/",
+							[
+								{
+									"Fn::FindInMap": [
+										"AccountMap",
+										{
+											"Ref": "AWS::AccountId"
+										},
+										"AccountType"
+									]
+								},
+								{
+									"Ref": "AWS::AccountId"
+								},
+								{
+									"Ref": "RepoAbbr"
+								}
+							]
+						]
+					},
+					"RoleARN": {
+						"Fn::If": [
+							"CreateSAERole",
+							{ "Fn::GetAtt": ["Role", "Arn"] },
+							{ "Ref": "ExistingSAERoleArn" }
+						]
+					}
+				}
+			}
+		},
+		"SAERequestLimitAlarm": {
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmName": {
+					"Fn::Sub": "${RepoAbbr} - SAE Logging - Request Limit${EnvironmentSuffix} (${AWS::Region})"
+				},
+				"AlarmDescription": "alerts when requests exceed 200,000 per 5 minutes (666 per second). see https://docs.aws.amazon.com/firehose/latest/dev/limits.html",
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"ComparisonOperator": "GreaterThanThreshold",
+				"DatapointsToAlarm": 1,
+				"Dimensions": [
+					{
+						"Name": "DeliveryStreamName",
+						"Value": {
+							"Ref": "DeliveryStream"
+						}
+					}
+				],
+				"EvaluationPeriods": 1,
+				"MetricName": "IncomingPutRequests",
+				"Namespace": "AWS/Firehose",
+				"Period": 300,
+				"Statistic": "Sum",
+				"Threshold": 200000,
+				"TreatMissingData": "missing"
+			}
+		},
+		"SAEByteLimitAlarm": {
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmName": {
+					"Fn::Sub": "${RepoAbbr} - SAE Logging - Byte Limit${EnvironmentSuffix} (${AWS::Region})"
+				},
+				"AlarmDescription": "alerts when requests exceed 524,288,000 bytes per 5 minutes (1,747,626 per second). see https://docs.aws.amazon.com/firehose/latest/dev/limits.html",
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"ComparisonOperator": "GreaterThanThreshold",
+				"DatapointsToAlarm": 1,
+				"Dimensions": [
+					{
+						"Name": "DeliveryStreamName",
+						"Value": {
+							"Ref": "DeliveryStream"
+						}
+					}
+				],
+				"EvaluationPeriods": 1,
+				"MetricName": "IncomingBytes",
+				"Namespace": "AWS/Firehose",
+				"Period": 300,
+				"Statistic": "Sum",
+				"Threshold": 524288000,
+				"TreatMissingData": "missing"
+			}
+		},
+		"SAERecordLimit": {
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmName": {
+					"Fn::Sub": "${RepoAbbr} - SAE Logging - Record Limit${EnvironmentSuffix} (${AWS::Region})"
+				},
+				"AlarmDescription": "alerts when requests exceed 495,000 records per 5 minutes (1,650 per second). see https://docs.aws.amazon.com/firehose/latest/dev/limits.html",
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"ComparisonOperator": "GreaterThanThreshold",
+				"DatapointsToAlarm": 1,
+				"Dimensions": [
+					{
+						"Name": "DeliveryStreamName",
+						"Value": {
+							"Ref": "DeliveryStream"
+						}
+					}
+				],
+				"EvaluationPeriods": 1,
+				"MetricName": "IncomingRecords",
+				"Namespace": "AWS/Firehose",
+				"Period": 300,
+				"Statistic": "Sum",
+				"Threshold": 495000,
+				"TreatMissingData": "missing"
+			}
+		},
+		"SAES3Failure": {
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmName": {
+					"Fn::Sub": "${RepoAbbr} - SAE Logging - s3 Delivery Failure${EnvironmentSuffix} (${AWS::Region})"
+				},
+				"AlarmDescription": "alerts when records cannot be delivered to infosec's sae bucket",
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"ComparisonOperator": "LessThanThreshold",
+				"DatapointsToAlarm": 1,
+				"Dimensions": [
+					{
+						"Name": "DeliveryStreamName",
+						"Value": {
+							"Ref": "DeliveryStream"
+						}
+					}
+				],
+				"EvaluationPeriods": 1,
+				"MetricName": "DeliveryToS3.Success",
+				"Namespace": "AWS/Firehose",
+				"Period": 300,
+				"Statistic": "Minimum",
+				"Threshold": 1,
+				"TreatMissingData": "missing"
+			}
+		}
+	},
+	"Outputs": {
+		"RoleName": {
+			"Value": {
+				"Fn::If": [
+					"CreateSAERole",
+					{ "Ref": "Role" },
+					{ "Ref": "ExistingSAERoleName" }
+				]
+			}
+		},
+		"RoleARN": {
+			"Value": {
+				"Fn::If": [
+					"CreateSAERole",
+					{
+						"Fn::GetAtt": ["Role", "Arn"]
+					},
+					{ "Ref": "ExistingSAERoleArn" }
+				]
+			}
+		},
+		"DeliveryStreamName": {
+			"Value": {
+				"Ref": "DeliveryStream"
+			}
+		}
+	}
+}

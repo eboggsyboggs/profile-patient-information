@@ -1,0 +1,36 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Prod Support Environments") {
+    description("Deploys Prod Support Environments")
+
+    logRotator {
+        daysToKeep(90)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                bitbucketPush()
+            }
+        }
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('master')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/prod_support_env/prod_support_env.jenkinsfile')
+        }
+    }
+}

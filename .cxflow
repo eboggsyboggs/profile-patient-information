@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "[Patient Experience][CHA][]-${branch}",
+  "team": "CxServer/SP/AthenaHealth/Patient Experience/CHA",
+  "sast": {
+    "folderExcludes": "build,coverage,node_modules,public,__mocks__,test,intTest",
+    "fileExcludes": "*.test.ts,*.test.tsx,package.json,package-lock.json,pnpm-lock.yaml"
+  },
+  "additionalProperties": {
+    "cxFlow": {
+      "application": "CHA",
+      "branches": [
+        "master",
+        "develop"
+      ],
+      "jira": {
+        "project": "CHA"
+      }
+    }
+  }
+}

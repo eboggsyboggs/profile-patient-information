@@ -1,0 +1,52 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentpx_d6_j17_n20-latest"
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Build'){
+            steps {
+                parallel(
+                    frontend: {
+                        pwsh '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-InstallFrontendDependencies
+                        '''
+                    },
+                    cdn: {
+                        pwsh '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-InstallCDNDependencies
+                        '''
+                    }
+                )
+            }
+        }
+
+        stage ('Deploy') {
+            steps {
+                pwsh '''
+                    Import-Module ./scripts/powershell.psm1 -Force -DisableNameChecking
+                    Import-Module PXJenkins -Force -DisableNameChecking
+
+                    Write-Host "Deploying to region: $ENV:Region"
+                    PXJ-AssumeStackBuilderRole -AccountId 054212416666 -Region $ENV:Region
+
+                    $envConfigParams = $ENV:EnvironmentKey ? @{"-EnvironmentKey" = $ENV:EnvironmentKey} : @{"-AutoSelectBranch" = $true}
+                    PX-SetEnvironmentConfig @envConfigParams
+
+                    PX-DeployEnvironment
+                '''
+            }
+        }
+    }
+}

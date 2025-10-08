@@ -1,0 +1,84 @@
+{
+    "Records": [{
+        "cf": {
+            "config": {
+                "distributionDomainName": "d24clyfp8cad3q.cloudfront.net",
+                "distributionId": "EXZUM6LWN2B83",
+                "eventType": "viewer-request",
+                "requestId": "V81gcLa3MUiJFTPwp1cWG2L4NNQKMcY6VE-BW07kcompn5O0YGBxyg=="
+            },
+            "request": {
+                "clientIp": "199.168.59.113",
+                "headers": {
+                    "host": [{
+                        "key": "Host",
+                        "value": "pxrefdemo-devmain-mirror.px.nonprod.athenahealth.com"
+                    }],
+                    "user-agent": [{
+                        "key": "User-Agent",
+                        "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36"
+                    }],
+                    "pragma": [{
+                        "key": "pragma",
+                        "value": "no-cache"
+                    }],
+                    "cache-control": [{
+                        "key": "cache-control",
+                        "value": "no-cache"
+                    }],
+                    "sec-ch-ua": [{
+                        "key": "sec-ch-ua",
+                        "value": "\"Google Chrome\";v=\"105\", \"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"105\""
+                    }],
+                    "sec-ch-ua-mobile": [{
+                        "key": "sec-ch-ua-mobile",
+                        "value": "?0"
+                    }],
+                    "sec-ch-ua-platform": [{
+                        "key": "sec-ch-ua-platform",
+                        "value": "\"macOS\""
+                    }],
+                    "upgrade-insecure-requests": [{
+                        "key": "upgrade-insecure-requests",
+                        "value": "1"
+                    }],
+                    "accept": [{
+                        "key": "accept",
+                        "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+                    }],
+                    "sec-fetch-site": [{
+                        "key": "sec-fetch-site",
+                        "value": "same-origin"
+                    }],
+                    "sec-fetch-mode": [{
+                        "key": "sec-fetch-mode",
+                        "value": "navigate"
+                    }],
+                    "sec-fetch-user": [{
+                        "key": "sec-fetch-user",
+                        "value": "?1"
+                    }],
+                    "sec-fetch-dest": [{
+                        "key": "sec-fetch-dest",
+                        "value": "document"
+                    }],
+                    "accept-encoding": [{
+                        "key": "accept-encoding",
+                        "value": "gzip, deflate, br"
+                    }],
+                    "accept-language": [{
+                        "key": "accept-language",
+                        "value": "en-US,en;q=0.9"
+                    }],
+                    "cookie": [{
+                        "key": "cookie",
+                        "value": "_gcl_au=1.1.442049314.1660750763; _rdt_uuid=1660750763778.8d4d200f-fb19-4737-86ab-2bf49ecabc6c; s_vi=[CS]v1|317E85D6906C469A-6000050D93345E84[CE]; s_fid=22F930C6E9A7D8A6-282395BF865D2037; AMCV_5E9E381753ABFD030A490D4B%40AdobeOrg=-1124106680%7CMCAID%7C317E85D6906C469A-6000050D93345E84%7CvVersion%7C5.2.0; mbox=session#f3a7aec68cba46669c65d99516725c12#1660752630|PC#f3a7aec68cba46669c65d99516725c12.35_0#1723995570; OptanonConsent=isGpcEnabled=0&datestamp=Wed+Aug+17+2022+10%3A39%3A31+GMT-0500+(Central+Daylight+Time)&version=6.31.0&isIABGlobal=false&hosts=&consentId=6a75eecb-cef9-4f7c-813b-b18e234e27b8&interactionCount=1&landingPath=https%3A%2F%2Fwww.athenahealth.com%2Fpatient-login&groups=C0001%3A1%2CC0003%3A1%2CC0002%3A1%2CC0004%3A1; s_nr30=1660750773670-New; ajs_user_id=%22f20712ea0d7e477fa805257eab14b2859cdf545d%22; ajs_anonymous_id=%2277ce0500-321c-413f-92d1-bec8d147d75e%22; X-athena-px-ldu=anond0d2"
+                    }]
+                },
+                "method": "GET",
+                "querystring": "",
+                "uri": "/workflows/providergrouplist"
+            }
+        }
+    }]
+}

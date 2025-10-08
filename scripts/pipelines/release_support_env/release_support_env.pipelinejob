@@ -1,0 +1,35 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Release Support Environments") {
+    logRotator {
+        daysToKeep(28)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                bitbucketPush()
+            }
+        }
+    }
+
+    description("Nonprod Release-based Support Environments")
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                    }
+                    branches('origin/release', 'origin/release/*')
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/release_support_env/release_support_env.jenkinsfile')
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "brace_style": "end-expand,preserve-inline",
+    "end_with_newline": true,
+    "indent_size": 4,
+    "indent_char": " ",
+    "keep_array_indentation": true
+}

@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"_version": "3.0.0",
+
+	"extends": "@athena/pex-tsconfig/tsconfig.react.json",
+	"compilerOptions": {
+		"baseUrl": ".",
+		"paths": {
+			"@/*": ["src/*"]
+		},
+		"rootDir": "src"
+	},
+	"include": ["src/**/*", "typings/*.d.ts"],
+	"exclude": ["node_modules", "../../node_modules"]
+}
