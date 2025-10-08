@@ -1,0 +1,22 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"pipeline": {
+		"dev": {
+			"dependsOn": ["^build"],
+			"outputs": ["dist/**"],
+			"cache": true,
+			"persistent": true
+		},
+		"build": {
+			"dependsOn": ["^build"],
+			"outputs": ["dist/**"]
+		},
+		"test": {
+			"dependsOn": ["^build"],
+			"inputs": ["src/**/*.{ts,tsx}"]
+		},
+		"eslint": {
+			"outputs": []
+		}
+	}
+}
