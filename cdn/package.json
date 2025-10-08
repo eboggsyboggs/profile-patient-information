@@ -1,0 +1,36 @@
+{
+    "name": "pxref-cdn",
+    "version": "1.0.0",
+    "description": "",
+    "scripts": {
+        "test": "rimraf ../test-coverage/cdn; jest --coverage",
+        "start:viewerrequest": "npx ts-node ./integration/viewerRequest.ts",
+        "start:s3originrequest": "npx ts-node ./integration/s3OriginRequest.ts",
+        "build": "rimraf dist && webpack --config webpack.config.js"
+    },
+    "author": "athenahealth",
+    "license": "UNLICENSED",
+    "dependencies": {
+        "launchdarkly-node-server-sdk": "^5.13.4",
+        "uuid": "^8.3.2"
+    },
+    "devDependencies": {
+        "@aws-sdk/client-ssm": "^3.350.0",
+        "@types/aws-lambda": "^8.10.117",
+        "@types/jest": "^26.0.15",
+        "@types/node": "^14.14.0",
+        "@types/uuid": "^8.3.0",
+        "bestzip": "^2.1.7",
+        "dotenv-webpack": "^6.0.0",
+        "jest": "^26.6.3",
+        "jest-junit": "^12.0.0",
+        "rimraf": "^3.0.2",
+        "ts-jest": "^26.4.4",
+        "ts-loader": "^8.4.0",
+        "ts-node": "^10.8.1",
+        "typescript": "^4.9.5",
+        "webpack": "^5.85.0",
+        "webpack-cli": "^4.2.0",
+        "zip-webpack-plugin": "^4.0.1"
+    }
+}

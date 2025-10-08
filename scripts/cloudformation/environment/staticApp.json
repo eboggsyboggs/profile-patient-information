@@ -1,0 +1,51 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"AppDNSName": {
+			"Type": "String"
+		},
+		"CloudFrontDomain": {
+			"Type": "String"
+		}
+	},
+	"Mappings": {
+		"AccountMap": {
+			"224036907731": {
+				"ACMArn": "arn:aws:acm:us-east-1:224036907731:certificate/813ce447-c502-4dd9-a0e4-27550683b4ae",
+				"HostedZoneId": "Z06316071T2ZSSA72OMWJ"
+			},
+			"054212416666": {
+				"ACMArn": "arn:aws:acm:us-east-1:054212416666:certificate/0b614afe-54b0-438e-a634-d7377eaf9068",
+				"HostedZoneId": "Z0194296BBF3S0GZJFSC"
+			}
+		}
+	},
+	"Resources": {
+		"DNSRecord": {
+			"Type": "AWS::Route53::RecordSet",
+			"Properties": {
+				"HostedZoneId": {
+					"Fn::FindInMap": [
+						"AccountMap",
+						{
+							"Ref": "AWS::AccountId"
+						},
+						"HostedZoneId"
+					]
+				},
+				"Name": {
+					"Ref": "AppDNSName"
+				},
+				"Type": "A",
+				"AliasTarget": {
+					"DNSName": {
+						"Ref": "CloudFrontDomain"
+					},
+					"HostedZoneId": "Z2FDTNDATAQYW2"
+				}
+			}
+		}
+	},
+	"Outputs": {}
+}

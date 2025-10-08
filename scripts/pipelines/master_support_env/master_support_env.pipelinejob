@@ -1,0 +1,36 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Master Support Environments") {
+    logRotator {
+        daysToKeep(90)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                bitbucketPush()
+            }
+        }
+    }
+
+    description("Deploys Master Support Environments")
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('master')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/master_support_env/master_support_env.jenkinsfile')
+        }
+    }
+}

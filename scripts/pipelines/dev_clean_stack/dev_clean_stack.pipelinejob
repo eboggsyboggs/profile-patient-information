@@ -1,0 +1,42 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Dev Clean Single Stack") {
+
+    description("Runs PX-Clean to deletes the specified environment stack.")
+
+    logRotator {
+        daysToKeep(7)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+            }
+        }
+    }
+
+    parameters {
+        stringParam('EnvironmentKey', '', 'Optional, The environment key. The deployed environment stack name to clean.  By default will use -AutoSelectBranch eg (px611)')
+        stringParam('FeatureBranch', '{SeedJobBranchName}', 'e.g. feature/branch-name')
+        stringParam('Region', 'us-east-1', 'us-east-1 or us-west-2')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('${FeatureBranch}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/dev_clean_stack/dev_clean_stack.jenkinsfile')
+        }
+    }
+}

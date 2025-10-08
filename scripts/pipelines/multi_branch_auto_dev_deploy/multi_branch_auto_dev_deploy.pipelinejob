@@ -1,0 +1,40 @@
+multibranchPipelineJob("/{FolderName}/MultiBranch Auto Dev Deploy"){
+
+    description("Automatically deploy feature branches.")
+
+    branchSources {
+        branchSource {
+            source {
+                git {
+                    id('ef27b10f-73c5-4f9c-bed9-22f4d4378d45')
+                    credentialsId('bitbucket')
+                    remote('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                    traits {
+                        gitBranchDiscovery()
+                        headWildcardFilter {
+                            includes("feature/* bugfix/* hotfix/* develop")
+                            excludes("")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    triggers{
+        periodicFolderTrigger{
+            interval('1h')
+        }
+    }
+
+    orphanedItemStrategy {
+        discardOldItems {
+            numToKeep(0)
+        }
+    }
+    factory{
+        workflowBranchProjectFactory {
+            scriptPath('scripts/pipelines/multi_branch_auto_dev_deploy/multi_branch_auto_dev_deploy.jenkinsfile')
+        }
+    }
+}

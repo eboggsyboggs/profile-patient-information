@@ -1,0 +1,43 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Dev Clean - us-west-2") {
+
+    description("Automatically deletes expired development environments for the project.")
+
+    logRotator {
+        daysToKeep(7)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                cron {
+                    spec("H H/3 * * *")
+                }
+            }
+        }
+    }
+
+    environmentVariables {
+        env('Region', 'us-west-2')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('{SeedJobBranchName}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/dev_clean/dev_clean.jenkinsfile')
+        }
+    }
+}

@@ -1,0 +1,58 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentwhitesource_d7_j17_n20-latest"
+        }
+    }
+
+    environment {
+        WS_USER_KEY = credentials('px_ws_user_key')
+        WS_ORG_TOKEN = credentials('px_ws_org_token')
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Install Frontend and CDN Dependencies'){
+          steps {
+              sh 'pnpm -v'
+              sh 'pnpm i'
+              dir('cdn') {
+                  sh 'pnpm i --ignore-workspace'
+              }
+          }
+        }
+        stage('SCA - Whitesource Scan') {
+          steps {
+            script {
+                def wsReturnValue = pwsh script: '''
+                    Import-Module PXJenkins -Force -DisableNameChecking
+
+                    \$branch = $ENV:sourceBranch
+                    Write-Host $branch
+                    PXJ-RunWhitesourceScan -ORG_TOKEN $ENV:WS_ORG_TOKEN -USER_KEY $ENV:WS_USER_KEY -PRODUCT "Patient Experience (AUS)" -PROJECT "-CICD [\$branch]"
+                ''', returnStatus: true
+
+                if (wsReturnValue != 0) { // change any status other than 0 to unstable until we are ready to block PRs for Critical and High Vulnerabilities
+                    currentBuild.result = 'UNSTABLE'
+                }
+
+                // Use this block if you would like critical and highs to block PRs and medium and lower to report as unstable builds in Jenkins (bibucket will still see them as successful)
+                // if (wsReturnValue == 2) { // change any status to other than 0 to unstable until we are ready to block PRs for Critical and High Vulnerabilities
+                //     currentBuild.result = 'FAILURE'
+                // } else if (wsReturnValue == 1) {
+                //     currentBuild.result = 'UNSTABLE'
+                // }
+            }
+          }
+          post {
+              always {
+                  archiveArtifacts allowEmptyArchive: true, artifacts: 'attestation-records/whitesource_report.txt'
+              }
+          }
+      }
+    }
+}

@@ -1,0 +1,28 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Clean'){
+            steps {
+                pwsh '''
+                    Import-Module ./scripts/powershell.psm1 -Force -DisableNameChecking
+                    Import-Module PXJenkins -Force -DisableNameChecking
+
+                    PXJ-AssumeStackBuilderRole -AccountId 054212416666 -Region $ENV:Region
+                    
+                    PX-SetEnvironmentConfig -AutoSelectBranch
+                    PX-CleanUpEnvironmentType
+                    PX-CleanUpGlobalStacks
+                '''
+            }
+        }
+    }
+}

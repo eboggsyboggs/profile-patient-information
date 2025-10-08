@@ -1,0 +1,346 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"DeployLambdas": {
+			"Type": "String",
+			"Default": "true"
+		},
+		"ExistingCloudFrontOAI": {
+			"Type": "String",
+			"Default": ""
+		}
+	},
+	"Conditions": {
+		"ShouldDeployLambda": {
+			"Fn::Equals": [
+				"true",
+				{
+					"Ref": "DeployLambdas"
+				}
+			]
+		}
+	},
+	"Resources": {
+		"StaticAppBucket": {
+			"Type": "AWS::S3::Bucket",
+			"Properties": {
+				"BucketEncryption": {
+					"ServerSideEncryptionConfiguration": [
+						{
+							"ServerSideEncryptionByDefault": {
+								"SSEAlgorithm": "AES256"
+							}
+						}
+					]
+				},
+				"AccessControl": "Private",
+				"WebsiteConfiguration": {
+					"IndexDocument": "index.html",
+					"ErrorDocument": "index.html"
+				},
+				"PublicAccessBlockConfiguration": {
+					"BlockPublicAcls": true,
+					"BlockPublicPolicy": true,
+					"IgnorePublicAcls": true,
+					"RestrictPublicBuckets": true
+				}
+			}
+		},
+		"OriginAccessId": {
+			"Type": "AWS::CloudFront::CloudFrontOriginAccessIdentity",
+			"Properties": {
+				"CloudFrontOriginAccessIdentityConfig": {
+					"Comment": {
+						"Fn::Join": [
+							"-",
+							[
+								"CloudFrontOAI",
+								{
+									"Fn::GetAtt": ["StaticAppBucket", "DomainName"]
+								}
+							]
+						]
+					}
+				}
+			}
+		},
+		"S3BucketPolicyCustomConfigRule": {
+			"Type": "AWS::S3::BucketPolicy",
+			"Properties": {
+				"Bucket": {
+					"Ref": "StaticAppBucket"
+				},
+				"PolicyDocument": {
+					"Statement": [
+						{
+							"Sid": "DenyUnencryptedObjectUploads",
+							"Effect": "Deny",
+							"Principal": "*",
+							"Action": "s3:PutObject",
+							"Resource": {
+								"Fn::Join": [
+									"",
+									[
+										"arn:aws:s3:::",
+										{
+											"Ref": "StaticAppBucket"
+										},
+										"/*"
+									]
+								]
+							},
+							"Condition": {
+								"Null": {
+									"s3:x-amz-server-side-encryption": "true"
+								}
+							}
+						},
+						{
+							"Sid": "AllowAccessToCloudFront",
+							"Effect": "Allow",
+							"Principal": {
+								"AWS": {
+									"Fn::Join": [
+										" ",
+										[
+											"arn:aws:iam::cloudfront:user/CloudFront Origin Access Identity",
+											{
+												"Ref": "OriginAccessId"
+											}
+										]
+									]
+								}
+							},
+							"Action": "s3:GetObject",
+							"Resource": {
+								"Fn::Join": [
+									"",
+									[
+										"arn:aws:s3:::",
+										{
+											"Ref": "StaticAppBucket"
+										},
+										"/*"
+									]
+								]
+							}
+						},
+						{
+							"Sid": "AllowAccessToSharedCloudFront",
+							"Effect": "Allow",
+							"Principal": {
+								"AWS": {
+									"Fn::Join": [
+										" ",
+										[
+											"arn:aws:iam::cloudfront:user/CloudFront Origin Access Identity",
+											{
+												"Ref": "ExistingCloudFrontOAI"
+											}
+										]
+									]
+								}
+							},
+							"Action": "s3:GetObject",
+							"Resource": {
+								"Fn::Join": [
+									"",
+									[
+										"arn:aws:s3:::",
+										{
+											"Ref": "StaticAppBucket"
+										},
+										"/*"
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		"LambdaAtEdgeRole": {
+			"Condition": "ShouldDeployLambda",
+			"Type": "AWS::IAM::Role",
+			"Properties": {
+				"PermissionsBoundary": {
+					"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:policy/DeveloperBoundaryPolicy"
+				},
+				"AssumeRolePolicyDocument": {
+					"Version": "2012-10-17",
+					"Statement": [
+						{
+							"Effect": "Allow",
+							"Principal": {
+								"Service": ["lambda.amazonaws.com", "edgelambda.amazonaws.com"]
+							},
+							"Action": "sts:AssumeRole"
+						}
+					]
+				},
+				"ManagedPolicyArns": [
+					"arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+				]
+			}
+		},
+		"LambdaAtEdgeRoleV2": {
+			"Condition": "ShouldDeployLambda",
+			"Type": "AWS::IAM::Role",
+			"Properties": {
+				"PermissionsBoundary": {
+					"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:policy/DeveloperBoundaryPolicy"
+				},
+				"AssumeRolePolicyDocument": {
+					"Version": "2012-10-17",
+					"Statement": [
+						{
+							"Effect": "Allow",
+							"Principal": {
+								"Service": ["lambda.amazonaws.com", "edgelambda.amazonaws.com"]
+							},
+							"Action": "sts:AssumeRole"
+						}
+					]
+				},
+				"Policies": [
+					{
+						"PolicyName": "ReadParameterStore",
+						"PolicyDocument": {
+							"Version": "2012-10-17",
+							"Statement": [
+								{
+									"Effect": "Allow",
+									"Action": ["ssm:GetParameter"],
+									"Resource": "*"
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		"LambdaAtEdgeRoleV3": {
+			"Condition": "ShouldDeployLambda",
+			"Type": "AWS::IAM::Role",
+			"Properties": {
+				"PermissionsBoundary": {
+					"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:policy/DeveloperBoundaryPolicy"
+				},
+				"AssumeRolePolicyDocument": {
+					"Version": "2012-10-17",
+					"Statement": [
+						{
+							"Effect": "Allow",
+							"Principal": {
+								"Service": ["lambda.amazonaws.com", "edgelambda.amazonaws.com"]
+							},
+							"Action": "sts:AssumeRole"
+						}
+					]
+				},
+				"Policies": [
+					{
+						"PolicyName": "ReadParameterStore",
+						"PolicyDocument": {
+							"Version": "2012-10-17",
+							"Statement": [
+								{
+									"Effect": "Allow",
+									"Action": ["ssm:GetParameter"],
+									"Resource": "*"
+								}
+							]
+						}
+					}
+				],
+				"ManagedPolicyArns": [
+					"arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+				]
+			}
+		},
+		"ViewerRequestLambda": {
+			"Condition": "ShouldDeployLambda",
+			"Type": "AWS::Lambda::Function",
+			"Properties": {
+				"Code": {
+					"ZipFile": "exports.handler = (event, ctx, cb) => {\n  const status = '500'\n const body = JSON.stringify(event, null, 2)\n  const response = {status, body}\n  cb(null, response)\n}\n"
+				},
+				"Handler": "ViewerRequest.handler",
+				"Role": {
+					"Fn::GetAtt": ["LambdaAtEdgeRoleV3", "Arn"]
+				},
+				"Runtime": "nodejs18.x",
+				"MemorySize": 128,
+				"Timeout": 2
+			}
+		},
+		"OriginResponseLambda": {
+			"Condition": "ShouldDeployLambda",
+			"Type": "AWS::Lambda::Function",
+			"Properties": {
+				"Code": {
+					"ZipFile": "exports.handler = (event, ctx, cb) => {\n  const status = '500'\n const body = JSON.stringify(event, null, 2)\n  const response = {status, body}\n  cb(null, response)\n}\n"
+				},
+				"Handler": "OriginResponse.handler",
+				"Role": {
+					"Fn::GetAtt": ["LambdaAtEdgeRoleV3", "Arn"]
+				},
+				"Runtime": "nodejs18.x",
+				"MemorySize": 128,
+				"Timeout": 2
+			}
+		},
+		"S3OriginRequestLambda": {
+			"Condition": "ShouldDeployLambda",
+			"Type": "AWS::Lambda::Function",
+			"Properties": {
+				"Code": {
+					"ZipFile": "exports.handler = (event, ctx, cb) => {\n  const status = '500'\n const body = JSON.stringify(event, null, 2)\n  const response = {status, body}\n  cb(null, response)\n}\n"
+				},
+				"Handler": "S3OriginRequest.handler",
+				"Role": {
+					"Fn::GetAtt": ["LambdaAtEdgeRoleV3", "Arn"]
+				},
+				"Runtime": "nodejs18.x",
+				"MemorySize": 128,
+				"Timeout": 2
+			}
+		}
+	},
+	"Outputs": {
+		"StaticAppBucketName": {
+			"Value": {
+				"Ref": "StaticAppBucket"
+			}
+		},
+		"S3OriginDomainName": {
+			"Value": {
+				"Fn::GetAtt": ["StaticAppBucket", "RegionalDomainName"]
+			}
+		},
+		"S3OriginAccessIdentity": {
+			"Value": {
+				"Ref": "ExistingCloudFrontOAI"
+			}
+		},
+		"ViewerRequestLambdaArn": {
+			"Condition": "ShouldDeployLambda",
+			"Value": {
+				"Fn::GetAtt": ["ViewerRequestLambda", "Arn"]
+			}
+		},
+		"OriginResponseLambdaArn": {
+			"Condition": "ShouldDeployLambda",
+			"Value": {
+				"Fn::GetAtt": ["OriginResponseLambda", "Arn"]
+			}
+		},
+		"S3OriginRequestLambdaArn": {
+			"Condition": "ShouldDeployLambda",
+			"Value": {
+				"Fn::GetAtt": ["S3OriginRequestLambda", "Arn"]
+			}
+		}
+	}
+}

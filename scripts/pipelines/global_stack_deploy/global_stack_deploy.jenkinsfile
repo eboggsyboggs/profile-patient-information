@@ -1,0 +1,54 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentpx_d6_j17_n20-latest"
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage ("Validate Params") {
+            steps {
+                script {
+                    if (!params.EnvironmentType) {
+                        throw new Exception ("EnvironmentType must be provided")
+                    }
+                    if (!(params.EnvironmentType.toLowerCase() in ["production", "devmainmirror"])) {
+                        throw new Exception (params.EnvironmentType + " is not a valid environment type.  Only 'Production' or 'DevMainMirror' are allowed")
+                    }
+                    if (!params.Region) {
+                        throw new Exception ("Region must be provided")
+                    }
+                    if (!(params.Region.toLowerCase() in ["us-east-1", "us-west-2"])) {
+                        throw new Exception (params.Region + " is not a valid region.  Only 'us-east-1' or 'us-west-2' are allowed")
+                    }
+                }
+            }
+        }
+        stage('Deploy') {
+            steps {
+                pwsh '''
+                    Import-Module ./scripts/powershell.psm1 -Force -DisableNameChecking
+                    Import-Module PXJenkins -Force -DisableNameChecking
+
+                    Set-DefaultAWSRegion -Region $ENV:Region
+
+                    if ((PXS-GetAccountTypeForEnvironmentType $ENV:EnvironmentType) -eq 'Prod') {
+                        PXJ-AssumeStackBuilderRole -AccountId 224036907731 -Region $ENV:Region
+                    } else {
+                        PXJ-AssumeStackBuilderRole -AccountId 054212416666 -Region $ENV:Region
+                    }
+
+                    PX-SetEnvironmentConfig -ToEnvironmentVariable -SuppressWarning -EnvironmentType $ENV:EnvironmentType
+
+                    PXS-InstallCDNDependencies
+                    PXS-DeployGlobal -SuppressWarning
+                '''
+            }
+        }
+    }
+}

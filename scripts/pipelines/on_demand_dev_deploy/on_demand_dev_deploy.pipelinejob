@@ -1,0 +1,38 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/On Demand Dev Deploy") {
+
+    description("Deploy a feature branch on-demand.")
+
+    logRotator {
+        daysToKeep(7)
+    }
+
+    properties {
+    }
+
+    parameters {
+        stringParam('EnvironmentKey', '', 'Optional, The environment key. The deployed environment stack name will contain this key.  By default will use -AutoSelectBranch eg (px611)')
+        stringParam('FeatureBranch', '', 'e.g. feature/branch-name')
+        stringParam('Region', 'us-east-1', 'us-east-1 or us-west-2')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('${FeatureBranch}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/on_demand_dev_deploy/on_demand_dev_deploy.jenkinsfile')
+        }
+    }
+}

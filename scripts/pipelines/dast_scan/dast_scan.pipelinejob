@@ -1,0 +1,37 @@
+pipelineJob("/{FolderName}/DAST Scan") {
+    logRotator {
+        daysToKeep(28)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                cron {
+                    spec("H 16 * * 1")
+                }
+            }
+        }
+        disableConcurrentBuilds()
+    }
+
+    description("Initiates DAST Scan")
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('develop')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout() 
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/dast_scan/dast_scan.jenkinsfile')
+        }
+    }
+}

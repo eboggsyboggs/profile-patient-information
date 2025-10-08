@@ -1,0 +1,37 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Prod Deploy") {
+    description("Prod Deploy")
+
+    logRotator {
+        daysToKeep(90)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                bitbucketPush()
+            }
+        }
+        disableConcurrentBuilds()
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('master')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/prod_deploy/prod_deploy.jenkinsfile')
+        }
+    }
+}

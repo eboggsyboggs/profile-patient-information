@@ -1,0 +1,242 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"DeploymentStyle": {
+			"Type": "String",
+			"AllowedValues": ["Initial", "Full"],
+			"Default": "Initial"
+		},
+		"EnvironmentKey": {
+			"Type": "String",
+			"Default": "NotSet"
+		},
+		"S3OriginDomainName": {
+			"Type": "String",
+			"Default": "NotSet"
+		},
+		"S3OriginAccessIdentity": {
+			"Type": "String",
+			"Default": "NotSet"
+		},
+		"ExistingAddViewerRequestLambdaArn": {
+			"Type": "String",
+			"Default": "NotSet"
+		},
+		"ExistingOriginResponseLambdaARN": {
+			"Type": "String",
+			"Default": "NotSet"
+		},
+		"ExistingS3OriginRequestLambdaARN": {
+			"Type": "String",
+			"Default": "NotSet"
+		},
+		"XMattersSNS": {
+			"Type": "String",
+			"Default": "NotSet"
+		}
+	},
+	"Mappings": {
+		"AccountMap": {
+			"224036907731": {
+				"HostedZoneId": "Z06316071T2ZSSA72OMWJ",
+				"AccountType": "Prod"
+			},
+			"054212416666": {
+				"HostedZoneId": "Z0194296BBF3S0GZJFSC",
+				"AccountType": "NonProd"
+			}
+		}
+	},
+	"Conditions": {
+		"PerformFullDeployment": {
+			"Fn::Equals": [
+				"Full",
+				{
+					"Ref": "DeploymentStyle"
+				}
+			]
+		},
+		"IsProduction": {
+			"Fn::Equals": [
+				"Prod",
+				{
+					"Fn::FindInMap": [
+						"AccountMap",
+						{
+							"Ref": "AWS::AccountId"
+						},
+						"AccountType"
+					]
+				}
+			]
+		},
+		"IsPrimaryRegion": {
+			"Fn::Equals": [
+				"us-east-1",
+				{
+					"Ref": "AWS::Region"
+				}
+			]
+		},
+		"PerformFullDeploymentInPrimaryRegion": {
+			"Fn::And": [
+				{
+					"Condition": "PerformFullDeployment"
+				},
+				{
+					"Condition": "IsPrimaryRegion"
+				}
+			]
+		}
+	},
+	"Resources": {
+		"DeploymentBucket": {
+			"Type": "AWS::S3::Bucket",
+			"Properties": {
+				"AccessControl": "Private",
+				"BucketEncryption": {
+					"ServerSideEncryptionConfiguration": [
+						{
+							"ServerSideEncryptionByDefault": {
+								"SSEAlgorithm": "AES256"
+							}
+						}
+					]
+				}
+			}
+		},
+		"CloudFront": {
+			"Condition": "PerformFullDeploymentInPrimaryRegion",
+			"Type": "AWS::CloudFormation::Stack",
+			"Properties": {
+				"TemplateURL": {
+					"Fn::Join": [
+						"",
+						[
+							"https://",
+							{
+								"Fn::GetAtt": ["DeploymentBucket", "DomainName"]
+							},
+							"/shared/cloudfront.json"
+						]
+					]
+				},
+				"Parameters": {
+					"S3OriginDomainName": {
+						"Ref": "S3OriginDomainName"
+					},
+					"OriginAccessId": {
+						"Ref": "S3OriginAccessIdentity"
+					},
+					"Aliases": {
+						"Fn::Join": [
+							",",
+							[
+								{
+									"Fn::If": [
+										"IsProduction",
+										{
+											"Fn::Sub": "my-profile-workflow-${EnvironmentKey}.ch.px.athenahealth.com"
+										},
+										{
+											"Fn::Sub": "my-profile-workflow-${EnvironmentKey}.ch.px.nonprod.athenahealth.com"
+										}
+									]
+								}
+							]
+						]
+					},
+					"ViewerRequestLambdaARN": {
+						"Ref": "ExistingAddViewerRequestLambdaArn"
+					},
+					"OriginResponseLambdaARN": {
+						"Ref": "ExistingOriginResponseLambdaARN"
+					},
+					"S3OriginRequestLambdaARN": {
+						"Ref": "ExistingS3OriginRequestLambdaARN"
+					},
+					"XMattersSNS": {
+						"Ref": "XMattersSNS"
+					},
+					"DomainSuffix": {
+						"Fn::If": [
+							"IsProduction",
+							"ch.px.athenahealth.com",
+							"ch.px.nonprod.athenahealth.com"
+						]
+					}
+				}
+			}
+		},
+		"CDNDNS": {
+			"Condition": "PerformFullDeploymentInPrimaryRegion",
+			"Type": "AWS::Route53::RecordSetGroup",
+			"Properties": {
+				"HostedZoneId": {
+					"Fn::FindInMap": [
+						"AccountMap",
+						{
+							"Ref": "AWS::AccountId"
+						},
+						"HostedZoneId"
+					]
+				},
+				"RecordSets": [
+					{
+						"Name": {
+							"Fn::If": [
+								"IsProduction",
+								{
+									"Fn::Sub": "my-profile-workflow-${EnvironmentKey}.ch.px.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "my-profile-workflow-${EnvironmentKey}.ch.px.nonprod.athenahealth.com"
+								}
+							]
+						},
+						"Type": "A",
+						"AliasTarget": {
+							"DNSName": {
+								"Fn::GetAtt": ["CloudFront", "Outputs.CloudFrontDomain"]
+							},
+							"HostedZoneId": "Z2FDTNDATAQYW2"
+						}
+					}
+				]
+			}
+		}
+	},
+	"Outputs": {
+		"DeploymentBucketName": {
+			"Value": {
+				"Ref": "DeploymentBucket"
+			}
+		},
+		"CloudFrontDistribution": {
+			"Value": {
+				"Fn::GetAtt": ["CloudFront", "Outputs.CloudFrontDistribution"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"CloudFrontDomain": {
+			"Value": {
+				"Fn::GetAtt": ["CloudFront", "Outputs.CloudFrontDomain"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"MyProfileWorkflowDomainName": {
+			"Value": {
+				"Fn::If": [
+					"IsProduction",
+					{
+						"Fn::Sub": "my-profile-workflow-${EnvironmentKey}.ch.px.athenahealth.com"
+					},
+					{
+						"Fn::Sub": "my-profile-workflow-${EnvironmentKey}.ch.px.nonprod.athenahealth.com"
+					}
+				]
+			}
+		}
+	}
+}
