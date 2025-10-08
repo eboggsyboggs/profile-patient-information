@@ -1,0 +1,45 @@
+multibranchPipelineJob("/{FolderName}/PR") {
+    def repo = 'https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows'
+
+    displayName('PR')
+
+    description("Automatically build pull requests to validate Develop branch (with PR changes merged).")
+
+    branchSources {
+        branchSource {
+            source {
+                bitbucket {
+                    repoOwner('PX')
+                    repository('')
+                    credentialsId('bitbucket')
+                    serverUrl('https://bitbucket.athenahealth.com')
+                    traits {
+                        bitbucketPullRequestDiscovery { // only build PRs
+                            strategyId(1) // merge PRs with target branch
+                        }
+                        
+                        multiBranchProjectDisplayNaming {
+                            displayNamingStrategy('RAW_AND_OBJECT_DISPLAY_NAME')
+                        }
+                    }
+                }
+            }
+
+            strategy {
+
+            }
+        }
+    }
+
+    orphanedItemStrategy {
+        discardOldItems {
+            daysToKeep(14)
+        }
+    }
+
+    factory{
+        workflowBranchProjectFactory {
+            scriptPath('scripts/pipelines/PR/PR.jenkinsfile')
+        }
+    }
+}

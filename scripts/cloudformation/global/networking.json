@@ -1,0 +1,155 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"RepoAbbr": {
+			"Type": "String"
+		},
+		"VpcIdParameter": {
+			"Type": "String"
+		},
+		"PrivateSubnets": {
+			"Type": "CommaDelimitedList"
+		},
+		"EnvironmentSuffix": {
+			"Type": "String",
+			"Default": ""
+		}
+	},
+	"Resources": {
+		"VPCLinkToALBSecurityGroup": {
+			"Type": "AWS::EC2::SecurityGroup",
+			"Properties": {
+				"GroupDescription": "Security group for VPCLink to ALB",
+				"GroupName": {
+					"Fn::Join": [
+						"",
+						[
+							{
+								"Ref": "RepoAbbr"
+							},
+							"-global-vpc2alb-sg",
+							{
+								"Ref": "EnvironmentSuffix"
+							}
+						]
+					]
+				},
+				"VpcId": {
+					"Ref": "VpcIdParameter"
+				},
+				"SecurityGroupIngress": [],
+				"SecurityGroupEgress": [
+					{
+						"IpProtocol": "-1",
+						"CidrIp": "0.0.0.0/0"
+					}
+				]
+			}
+		},
+		"ALBSecurityGroup": {
+			"Type": "AWS::EC2::SecurityGroup",
+			"Properties": {
+				"GroupDescription": "Security group for lb.",
+				"GroupName": {
+					"Fn::Join": [
+						"",
+						[
+							{
+								"Ref": "RepoAbbr"
+							},
+							"-global-alb-sg",
+							{
+								"Ref": "EnvironmentSuffix"
+							}
+						]
+					]
+				},
+				"VpcId": {
+					"Ref": "VpcIdParameter"
+				},
+				"SecurityGroupIngress": [
+					{
+						"SourceSecurityGroupId": {
+							"Ref": "VPCLinkToALBSecurityGroup"
+						},
+						"IpProtocol": "-1"
+					}
+				]
+			}
+		},
+		"AppLoadBalancer": {
+			"Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+			"Properties": {
+				"Name": {
+					"Fn::Join": [
+						"",
+						[
+							{
+								"Ref": "RepoAbbr"
+							},
+							"-global-alb",
+							{
+								"Ref": "EnvironmentSuffix"
+							}
+						]
+					]
+				},
+				"Scheme": "internal",
+				"SecurityGroups": [
+					{
+						"Ref": "ALBSecurityGroup"
+					}
+				],
+				"Subnets": {
+					"Ref": "PrivateSubnets"
+				},
+				"Type": "application"
+			}
+		},
+		"APIGatewayVPCLink": {
+			"Type": "AWS::ApiGatewayV2::VpcLink",
+			"Properties": {
+				"Name": {
+					"Fn::Join": [
+						"",
+						[
+							{
+								"Ref": "RepoAbbr"
+							},
+							"-global-vpclink",
+							{
+								"Ref": "EnvironmentSuffix"
+							}
+						]
+					]
+				},
+				"SecurityGroupIds": [
+					{
+						"Ref": "VPCLinkToALBSecurityGroup"
+					}
+				],
+				"SubnetIds": {
+					"Ref": "PrivateSubnets"
+				}
+			}
+		}
+	},
+	"Outputs": {
+		"VPCLink": {
+			"Value": {
+				"Ref": "APIGatewayVPCLink"
+			}
+		},
+		"AppLoadBalancer": {
+			"Value": {
+				"Ref": "AppLoadBalancer"
+			}
+		},
+		"AppLoadBalancerSecurityGroup": {
+			"Value": {
+				"Ref": "ALBSecurityGroup"
+			}
+		}
+	}
+}

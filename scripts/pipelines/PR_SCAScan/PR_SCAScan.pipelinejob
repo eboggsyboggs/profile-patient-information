@@ -1,0 +1,49 @@
+multibranchPipelineJob("/{FolderName}/PR SCAScan") {
+    def repo = 'https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows'
+
+    displayName('PR SCAScan')
+
+    description("Run SCA Scans for PRs")
+
+    branchSources {
+        branchSource {
+            source {
+                bitbucket {
+                    repoOwner('PX')
+                    repository('')
+                    credentialsId('bitbucket')
+                    serverUrl('https://bitbucket.athenahealth.com')
+                    traits {
+                        bitbucketPullRequestDiscovery { // only build PRs
+                            strategyId(1) // merge PRs with target branch
+                        }
+                        
+                        multiBranchProjectDisplayNaming {
+                            displayNamingStrategy('RAW_AND_OBJECT_DISPLAY_NAME')
+                        }
+
+                        bitbucketBuildStatusNotifications {
+                            sendSuccessNotificationForUnstableBuild(true)
+                        }
+                    }
+                }
+            }
+
+            strategy {
+
+            }
+        }
+    }
+
+    orphanedItemStrategy {
+        discardOldItems {
+            daysToKeep(14)
+        }
+    }
+
+    factory{
+        workflowBranchProjectFactory {
+            scriptPath('scripts/pipelines/PR_SCAScan/PR_SCAScan.jenkinsfile')
+        }
+    }
+}

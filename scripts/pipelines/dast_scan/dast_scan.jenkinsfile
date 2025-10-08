@@ -1,0 +1,42 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'fargate-spot'
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    environment {
+        // Creates INVICTI_API_CREDS_USR and INVICTI_API_CREDS_PSW as well
+        INVICTI_API_CREDS = credentials('px_invicti_api')
+    }
+
+    stages {
+        // The DastScan environment should already be deployed each commit.
+        // However, if any data or state needs to be reset after destructive scans, this can be done here.
+        // stage('Deploy Environment'){
+        //     steps {
+        //         dastScan: {
+        //             build job: 'Known Environment Deploy', parameters: [
+        //                 string(name: 'EnvironmentType', value: 'DastScan'),
+        //                 string(name: 'BranchSpec', value: env.GIT_BRANCH),
+        //                 // Override EnvKey here to ensure consistent URIs
+        //                 string(name: 'EnvironmentKeyOverride', value: 'dstscn')
+        //             ]
+        //         }
+        //     }
+        // }
+
+        stage('Assume Role') {
+            steps{
+                pwsh '''
+                    Import-Module PXJenkins -Force -DisableNameChecking
+                    PXJ-AssumeStackBuilderRole -AccountId 054212416666 -Region us-east-1
+                '''
+            }
+        }
+    }
+}

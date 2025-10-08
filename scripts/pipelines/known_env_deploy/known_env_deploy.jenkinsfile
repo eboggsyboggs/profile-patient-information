@@ -1,0 +1,57 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentpx_d6_j17_n20-latest"
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Build'){
+            steps {
+                parallel(
+                    frontend: {
+                        pwsh '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-InstallFrontendDependencies
+                        '''
+                    },
+                    cdn: {
+                        pwsh '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-InstallCDNDependencies
+                        '''
+                    }
+                )
+            }
+        }
+
+        stage('Deploy'){
+            steps {
+                withCredentials([string(credentialsId: 'px-ld-cicd', variable: 'PX_LAUNCHDARKLY_TOKEN')]) {
+                    pwsh '''
+                        Import-Module ./scripts/powershell.psm1 -Force -DisableNameChecking
+                        Import-Module PXJenkins -Force -DisableNameChecking
+
+                        Write-Host "Deploying to region: $ENV:Region"
+
+                        if ((PXS-GetAccountTypeForEnvironmentType $ENV:EnvironmentType) -eq 'Prod') {
+                            PXJ-AssumeStackBuilderRole -AccountId 224036907731 -Region $ENV:Region
+                        } else {
+                            PXJ-AssumeStackBuilderRole -AccountId 054212416666 -Region $ENV:Region
+                        }
+                        PX-SetEnvironmentConfig -SuppressWarning -EnvironmentType $ENV:EnvironmentType -EnvironmentKeyOverride $ENV:EnvironmentKeyOverride
+                        PX-DeployEnvironment
+                        PX-CleanUpEnvironmentType
+                    '''
+                }
+            }
+        }
+    }
+}

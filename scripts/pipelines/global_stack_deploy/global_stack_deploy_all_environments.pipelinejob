@@ -1,0 +1,38 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Global Stack Deploy") {
+
+    description("Deploys a global stack for your application")
+
+    logRotator {
+        daysToKeep(90)
+    }
+
+    properties {
+    }
+
+    parameters {
+        stringParam('EnvironmentType', '', 'The type of environment to deploy. e.g. Development, DevmainMirror, Prodmirror, Production')
+        stringParam('BranchSpec', '', 'e.g. develop, release, master')
+        stringParam('Region', 'us-east-1', 'us-east-1 or us-west-2')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('${BranchSpec}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/global_stack_deploy/global_stack_deploy.jenkinsfile')
+        }
+    }
+}

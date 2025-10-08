@@ -1,0 +1,39 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Known Environment Deploy") {
+
+    description("Deploy to a known environment type. e.g. Development, DevmainMirror, Prodmirror, Production")
+
+    logRotator {
+        daysToKeep(90)
+    }
+
+    properties {
+    }
+
+    parameters {
+        stringParam('EnvironmentType', '', 'The type of environment to deploy. e.g. Development, DevmainMirror, Prodmirror, Production')
+        stringParam('BranchSpec', '', 'e.g. develop, release, master')
+        stringParam('Region', 'us-east-1', 'us-east-1 or us-west-2')
+        stringParam('EnvironmentKeyOverride', '', 'Overrides the programmatically determined environment key. Can only be used with non-Development environments')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('${BranchSpec}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/known_env_deploy/known_env_deploy.jenkinsfile')
+        }
+    }
+}

@@ -1,0 +1,40 @@
+pipeline {
+    agent none
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Deploy Support Environments'){
+            steps {
+                parallel(
+                    preview: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'Preview'),
+                            string(name: 'BranchSpec', value: 'origin/master')
+                        ]
+                    },
+                    clientTraining: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'ClientTraining'),
+                            string(name: 'BranchSpec', value: 'origin/master')
+                        ]
+                    },
+                    salesdemo: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'Salesdemo'),
+                            string(name: 'BranchSpec', value: 'origin/master')
+                        ]
+                    },
+                    sandbox: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'Sandbox'),
+                            string(name: 'BranchSpec', value: 'origin/master')
+                        ]
+                    }
+                )
+            }
+        }
+    }
+}

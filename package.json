@@ -1,0 +1,36 @@
+{
+	"name": "fe-ppd-workflows",
+	"version": "0.0.0",
+	"description": "",
+	"license": "PRIVATE",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=20.0.0",
+		"npm": ">=7.0.0"
+	},
+	"scripts": {
+		"dev": "turbo run dev",
+		"build": "turbo run build",
+		"lint": "turbo run lint",
+		"test": "turbo run test",
+		"posttest": "nyc report --report-dir=./test-coverage/frontend --reporter=cobertura"
+	},
+	"repository": {
+		"type": "git",
+		"url": ""
+	},
+	"workspaces": [
+		"packages/*",
+		"apps/*"
+	],
+	"dependencies": {
+		"turbo": "^1.12.3"
+	},
+	"devDependencies": {
+		"prettier": "3.2.5",
+		"rimraf": "^6.0.1",
+		"typescript": "^5.2.2",
+		"nyc": "^15.1.0"
+	}
+}

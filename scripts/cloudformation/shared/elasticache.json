@@ -1,0 +1,830 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Parameters": {
+		"PrivateSubnets": {
+			"Type": "CommaDelimitedList"
+		},
+		"VpcIdParameter": {
+			"Type": "String"
+		},
+		"AppServiceSecurityGroup": {
+			"Type": "String"
+		},
+		"XMattersSNS": {
+			"Type": "String"
+		},
+		"RedisConnectionInfoSecretArn": {
+			"Type": "String"
+		},
+		"CPUUtilizationThreshold": {
+			"Description": "The maximum percentage of CPU usage (set to -1 to disable).",
+			"Type": "Number",
+			"Default": 80,
+			"MinValue": -1,
+			"MaxValue": 100
+		},
+		"DatabaseMemoryUsagePercentageThreshold": {
+			"Description": "The maximum percentage of memory usage (set to -1 to disable).",
+			"Type": "Number",
+			"Default": 90,
+			"MinValue": -1,
+			"MaxValue": 100
+		},
+		"SwapUsageThreshold": {
+			"Description": "The maximum bytes of swap usage (set to -1 to disable).",
+			"Type": "Number",
+			"Default": 67108864,
+			"MinValue": -1
+		},
+		"EvictionsThreshold": {
+			"Description": "The maximum number of evictions (set to -1 to disable).",
+			"Type": "Number",
+			"Default": 1000,
+			"MinValue": -1
+		},
+		"ReplicationLagThreshold": {
+			"Description": "The maximum seconds of replication lag (set to -1 to disable).",
+			"Type": "Number",
+			"Default": 30,
+			"MinValue": -1
+		},
+		"ReplicationGroupId": {
+			"Type": "String"
+		}
+	},
+	"Conditions": {
+		"HasCPUUtilizationThreshold": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "CPUUtilizationThreshold"
+						},
+						"-1"
+					]
+				}
+			]
+		},
+		"HasDatabaseMemoryUsagePercentageThreshold": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "DatabaseMemoryUsagePercentageThreshold"
+						},
+						"-1"
+					]
+				}
+			]
+		},
+		"HasSwapUsageThreshold": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "SwapUsageThreshold"
+						},
+						"-1"
+					]
+				}
+			]
+		},
+		"HasEvictionsThreshold": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "EvictionsThreshold"
+						},
+						"-1"
+					]
+				}
+			]
+		},
+		"HasReplicationLagThreshold": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "ReplicationLagThreshold"
+						},
+						"-1"
+					]
+				}
+			]
+		}
+	},
+	"Resources": {
+		"CacheSubnetGroup": {
+			"Type": "AWS::ElastiCache::SubnetGroup",
+			"Properties": {
+				"Description": "Cache Subnet Group",
+				"SubnetIds": {
+					"Ref": "PrivateSubnets"
+				}
+			}
+		},
+		"CacheSecurityGroup": {
+			"Type": "AWS::EC2::SecurityGroup",
+			"Properties": {
+				"GroupDescription": "Security group for redis cache.",
+				"GroupName": {
+					"Fn::Sub": "${AWS::StackName}-redis-sg"
+				},
+				"VpcId": {
+					"Ref": "VpcIdParameter"
+				},
+				"SecurityGroupIngress": [
+					{
+						"SourceSecurityGroupId": {
+							"Ref": "AppServiceSecurityGroup"
+						},
+						"IpProtocol": "tcp",
+						"FromPort": 6379,
+						"ToPort": 6379
+					}
+				],
+				"SecurityGroupEgress": [
+					{
+						"IpProtocol": "-1",
+						"CidrIp": "0.0.0.0/0"
+					}
+				]
+			}
+		},
+		"RedisCache": {
+			"Type": "AWS::ElastiCache::ReplicationGroup",
+			"Properties": {
+				"AtRestEncryptionEnabled": true,
+				"AuthToken": {
+					"Fn::Sub": "{{resolve:secretsmanager:${RedisConnectionInfoSecretArn}:SecretString:Password}}"
+				},
+				"AutomaticFailoverEnabled": true,
+				"AutoMinorVersionUpgrade": true,
+				"CacheNodeType": "cache.t3.small",
+				"CacheSubnetGroupName": {
+					"Ref": "CacheSubnetGroup"
+				},
+				"Engine": "redis",
+				"EngineVersion": "7.0",
+				"MultiAZEnabled": true,
+				"NumCacheClusters": 4,
+				"PreferredMaintenanceWindow": "sat:06:00-sat:14:00",
+				"ReplicationGroupId": { "Ref": "ReplicationGroupId" },
+				"ReplicationGroupDescription": {
+					"Fn::Sub": "Cache for api layer in ${AWS::StackName}"
+				},
+				"SecurityGroupIds": [
+					{
+						"Fn::GetAtt": ["CacheSecurityGroup", "GroupId"]
+					}
+				],
+				"SnapshotRetentionLimit": 4,
+				"SnapshotWindow": "03:30-05:30",
+				"TransitEncryptionEnabled": true
+			}
+		},
+		"Node1CPUUtilizationTooHighAlarm": {
+			"Condition": "HasCPUUtilizationThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average CPU utilization over last 10 minutes higher than ${CPUUtilizationThreshold}%"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "CPUUtilization",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "CPUUtilizationThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-001"
+						}
+					}
+				]
+			}
+		},
+		"Node2CPUUtilizationTooHighAlarm": {
+			"Condition": "HasCPUUtilizationThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average CPU utilization over last 10 minutes higher than ${CPUUtilizationThreshold}%"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "CPUUtilization",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "CPUUtilizationThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-002"
+						}
+					}
+				]
+			}
+		},
+		"Node3CPUUtilizationTooHighAlarm": {
+			"Condition": "HasCPUUtilizationThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average CPU utilization over last 10 minutes higher than ${CPUUtilizationThreshold}%"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "CPUUtilization",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "CPUUtilizationThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-003"
+						}
+					}
+				]
+			}
+		},
+		"Node4CPUUtilizationTooHighAlarm": {
+			"Condition": "HasCPUUtilizationThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average CPU utilization over last 10 minutes higher than ${CPUUtilizationThreshold}%"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "CPUUtilization",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "CPUUtilizationThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-004"
+						}
+					}
+				]
+			}
+		},
+		"Node1DatabaseMemoryUsagePercentageTooHighAlarm": {
+			"Condition": "HasDatabaseMemoryUsagePercentageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average memory usage over last 10 minutes higher than ${DatabaseMemoryUsagePercentageThreshold}, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "DatabaseMemoryUsagePercentage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "DatabaseMemoryUsagePercentageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-001"
+						}
+					}
+				]
+			}
+		},
+		"Node2DatabaseMemoryUsagePercentageTooHighAlarm": {
+			"Condition": "HasDatabaseMemoryUsagePercentageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average memory usage over last 10 minutes higher than ${DatabaseMemoryUsagePercentageThreshold}, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "DatabaseMemoryUsagePercentage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "DatabaseMemoryUsagePercentageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-002"
+						}
+					}
+				]
+			}
+		},
+		"Node3DatabaseMemoryUsagePercentageTooHighAlarm": {
+			"Condition": "HasDatabaseMemoryUsagePercentageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average memory usage over last 10 minutes higher than ${DatabaseMemoryUsagePercentageThreshold}, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "DatabaseMemoryUsagePercentage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "DatabaseMemoryUsagePercentageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-003"
+						}
+					}
+				]
+			}
+		},
+		"Node4DatabaseMemoryUsagePercentageTooHighAlarm": {
+			"Condition": "HasDatabaseMemoryUsagePercentageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average memory usage over last 10 minutes higher than ${DatabaseMemoryUsagePercentageThreshold}, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "DatabaseMemoryUsagePercentage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "DatabaseMemoryUsagePercentageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-004"
+						}
+					}
+				]
+			}
+		},
+		"Node1SwapUsageTooHighAlarm": {
+			"Condition": "HasSwapUsageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average swap usage over last 10 minutes higher than ${SwapUsageThreshold} bytes, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "SwapUsage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "SwapUsageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-001"
+						}
+					}
+				]
+			}
+		},
+		"Node2SwapUsageTooHighAlarm": {
+			"Condition": "HasSwapUsageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average swap usage over last 10 minutes higher than ${SwapUsageThreshold} bytes, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "SwapUsage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "SwapUsageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-002"
+						}
+					}
+				]
+			}
+		},
+		"Node3SwapUsageTooHighAlarm": {
+			"Condition": "HasSwapUsageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average swap usage over last 10 minutes higher than ${SwapUsageThreshold} bytes, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "SwapUsage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "SwapUsageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-003"
+						}
+					}
+				]
+			}
+		},
+		"Node4SwapUsageTooHighAlarm": {
+			"Condition": "HasSwapUsageThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average swap usage over last 10 minutes higher than ${SwapUsageThreshold} bytes, performance may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "SwapUsage",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "SwapUsageThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-004"
+						}
+					}
+				]
+			}
+		},
+		"Node1EvictionsTooHighAlarm": {
+			"Condition": "HasEvictionsThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average evictions over last 10 minutes higher than ${EvictionsThreshold}, cache hit ratio may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "Evictions",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "EvictionsThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-001"
+						}
+					}
+				]
+			}
+		},
+		"Node2EvictionsTooHighAlarm": {
+			"Condition": "HasEvictionsThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average evictions over last 10 minutes higher than ${EvictionsThreshold}, cache hit ratio may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "Evictions",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "EvictionsThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-002"
+						}
+					}
+				]
+			}
+		},
+		"Node3EvictionsTooHighAlarm": {
+			"Condition": "HasEvictionsThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average evictions over last 10 minutes higher than ${EvictionsThreshold}, cache hit ratio may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "Evictions",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "EvictionsThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-003"
+						}
+					}
+				]
+			}
+		},
+		"Node4EvictionsTooHighAlarm": {
+			"Condition": "HasEvictionsThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average evictions over last 10 minutes higher than ${EvictionsThreshold}, cache hit ratio may suffer"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "Evictions",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "EvictionsThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-004"
+						}
+					}
+				]
+			}
+		},
+		"Node1ReplicationLagTooHighAlarm": {
+			"Condition": "HasReplicationLagThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average replication lag over last 10 minutes higher than ${ReplicationLagThreshold} seconds"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "ReplicationLag",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "ReplicationLagThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-001"
+						}
+					}
+				]
+			}
+		},
+		"Node2ReplicationLagTooHighAlarm": {
+			"Condition": "HasReplicationLagThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average replication lag over last 10 minutes higher than ${ReplicationLagThreshold} seconds"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "ReplicationLag",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "ReplicationLagThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-002"
+						}
+					}
+				]
+			}
+		},
+		"Node3ReplicationLagTooHighAlarm": {
+			"Condition": "HasReplicationLagThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average replication lag over last 10 minutes higher than ${ReplicationLagThreshold} seconds"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "ReplicationLag",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "ReplicationLagThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-003"
+						}
+					}
+				]
+			}
+		},
+		"Node4ReplicationLagTooHighAlarm": {
+			"Condition": "HasReplicationLagThreshold",
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"AlarmDescription": {
+					"Fn::Sub": "Average replication lag over last 10 minutes higher than ${ReplicationLagThreshold} seconds"
+				},
+				"Namespace": "AWS/ElastiCache",
+				"MetricName": "ReplicationLag",
+				"Statistic": "Average",
+				"Period": 600,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanThreshold",
+				"Threshold": {
+					"Ref": "ReplicationLagThreshold"
+				},
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				],
+				"Dimensions": [
+					{
+						"Name": "CacheClusterId",
+						"Value": {
+							"Fn::Sub": "${RedisCache}-004"
+						}
+					}
+				]
+			}
+		}
+	},
+	"Outputs": {
+		"PrimaryEndPointAddress": {
+			"Value": {
+				"Fn::GetAtt": ["RedisCache", "PrimaryEndPoint.Address"]
+			}
+		},
+		"PrimaryEndPointPort": {
+			"Value": {
+				"Fn::GetAtt": ["RedisCache", "PrimaryEndPoint.Port"]
+			}
+		},
+		"ReplicaEndPointAddress": {
+			"Value": {
+				"Fn::GetAtt": ["RedisCache", "ReaderEndPoint.Address"]
+			}
+		},
+		"ReplicaEndPointPort": {
+			"Value": {
+				"Fn::GetAtt": ["RedisCache", "ReaderEndPoint.Port"]
+			}
+		}
+	}
+}

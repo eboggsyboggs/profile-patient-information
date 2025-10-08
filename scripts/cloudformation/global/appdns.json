@@ -1,0 +1,218 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"AppName": {
+			"Type": "String"
+		},
+		"EnvironmentSuffix": {
+			"Type": "String",
+			"Default": ""
+		},
+		"AccountType": {
+			"Type": "String",
+			"AllowedValues": ["Prod", "NonProd"]
+		},
+		"DeploymentStyle": {
+			"Type": "String",
+			"AllowedValues": ["ReturnDNS", "Full"]
+		},
+		"CloudFrontDomain": {
+			"Type": "String",
+			"Default": ""
+		},
+		"HostedZoneId": {
+			"Type": "String",
+			"Default": ""
+		}
+	},
+	"Conditions": {
+		"CreateDNSRecords": {
+			"Fn::Equals": [
+				"Full",
+				{
+					"Ref": "DeploymentStyle"
+				}
+			]
+		},
+		"IsProduction": {
+			"Fn::Equals": [
+				"Prod",
+				{
+					"Ref": "AccountType"
+				}
+			]
+		}
+	},
+	"Resources": {
+		"AppDNSRecords": {
+			"Condition": "CreateDNSRecords",
+			"Type": "AWS::Route53::RecordSetGroup",
+			"Properties": {
+				"HostedZoneId": { "Ref": "HostedZoneId" },
+				"RecordSets": {
+					"Fn::If": [
+						"IsProduction",
+						[
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-clienttrain${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-preview${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-sandbox${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-salesdemo${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							}
+						],
+						[
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-prodsupport${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-prodmirror${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-devmain-mirror${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-devmain-feature${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							},
+							{
+								"Name": {
+									"Fn::Sub": "${AppName}-candidate-mirror${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								"Type": "A",
+								"AliasTarget": {
+									"DNSName": { "Ref": "CloudFrontDomain" },
+									"HostedZoneId": "Z2FDTNDATAQYW2"
+								}
+							}
+						]
+					]
+				}
+			}
+		}
+	},
+	"Outputs": {
+		"DNSArray": {
+			"Value": {
+				"Fn::If": [
+					"IsProduction",
+					{
+						"Fn::Join": [
+							",",
+							[
+								{
+									"Fn::Sub": "${AppName}${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-clienttrain${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-preview${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-sandbox${EnvironmentSuffix}.ch.px.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-salesdemo${EnvironmentSuffix}.ch.px.athenahealth.com"
+								}
+							]
+						]
+					},
+					{
+						"Fn::Join": [
+							",",
+							[
+								{
+									"Fn::Sub": "${AppName}-prodsupport${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-prodmirror${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-devmain-mirror${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-devmain-feature${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								},
+								{
+									"Fn::Sub": "${AppName}-candidate-mirror${EnvironmentSuffix}.ch.px.nonprod.athenahealth.com"
+								}
+							]
+						]
+					}
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,437 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"S3OriginDomainName": {
+			"Type": "String"
+		},
+		"OriginAccessId": {
+			"Type": "String"
+		},
+		"Aliases": {
+			"Type": "CommaDelimitedList"
+		},
+		"ViewerRequestLambdaARN": {
+			"Type": "String",
+			"Default": ""
+		},
+		"OriginResponseLambdaARN": {
+			"Type": "String",
+			"Default": ""
+		},
+		"S3OriginRequestLambdaARN": {
+			"Type": "String",
+			"Default": ""
+		},
+		"XMattersSNS": {
+			"Type": "String",
+			"Default": ""
+		},
+		"DomainSuffix": {
+			"Type": "String"
+		}
+	},
+	"Mappings": {
+		"AccountMap": {
+			"224036907731": {
+				"ACMArn": "arn:aws:acm:us-east-1:224036907731:certificate/813ce447-c502-4dd9-a0e4-27550683b4ae",
+				"HostedZoneId": "Z06316071T2ZSSA72OMWJ",
+				"AccountType": "prod"
+			},
+			"054212416666": {
+				"ACMArn": "arn:aws:acm:us-east-1:054212416666:certificate/0b614afe-54b0-438e-a634-d7377eaf9068",
+				"HostedZoneId": "Z0194296BBF3S0GZJFSC",
+				"AccountType": "nonprod"
+			},
+			"316774175058": {
+				"ACMArn": "arn:aws:acm:us-east-1:316774175058:certificate/afc3a2d7-e8b0-4745-b1c9-7852423c9ef9",
+				"HostedZoneId": "Z03715333IX9OHLMULQFW",
+				"AccountType": "prod"
+			}
+		}
+	},
+	"Conditions": {
+		"AddViewerRequestLambda": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "ViewerRequestLambdaARN"
+						},
+						""
+					]
+				}
+			]
+		},
+		"AddOriginResponseLambda": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "OriginResponseLambdaARN"
+						},
+						""
+					]
+				}
+			]
+		},
+		"AddOriginRequestLambda": {
+			"Fn::Not": [
+				{
+					"Fn::Equals": [
+						{
+							"Ref": "S3OriginRequestLambdaARN"
+						},
+						""
+					]
+				}
+			]
+		}
+	},
+	"Resources": {
+		"CloudFrontLogBucket": {
+			"Type": "AWS::S3::Bucket",
+			"Properties": {
+				"BucketEncryption": {
+					"ServerSideEncryptionConfiguration": [
+						{
+							"ServerSideEncryptionByDefault": {
+								"SSEAlgorithm": "AES256"
+							}
+						}
+					]
+				},
+				"OwnershipControls": {
+					"Rules": [{ "ObjectOwnership": "BucketOwnerPreferred" }]
+				},
+				"PublicAccessBlockConfiguration": {
+					"BlockPublicAcls": true,
+					"BlockPublicPolicy": true,
+					"IgnorePublicAcls": true,
+					"RestrictPublicBuckets": true
+				}
+			}
+		},
+		"CloudFrontDistribution": {
+			"Type": "AWS::CloudFront::Distribution",
+			"Properties": {
+				"DistributionConfig": {
+					"Aliases": {
+						"Ref": "Aliases"
+					},
+					"HttpVersion": "http2",
+					"Origins": [
+						{
+							"DomainName": {
+								"Ref": "S3OriginDomainName"
+							},
+							"Id": "StaticAppS3Origin",
+							"S3OriginConfig": {
+								"OriginAccessIdentity": {
+									"Fn::Sub": "origin-access-identity/cloudfront/${OriginAccessId}"
+								}
+							},
+							"OriginCustomHeaders": [
+								{
+									"HeaderName": "x-athena-px-domain",
+									"HeaderValue": { "Ref": "DomainSuffix" }
+								}
+							]
+						}
+					],
+					"Enabled": true,
+					"CacheBehaviors": [
+						{
+							"PathPattern": "/*/content/*.ttf",
+							"Compress": true,
+							"AllowedMethods": ["GET", "HEAD"],
+							"TargetOriginId": "StaticAppS3Origin",
+							"CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+							"ForwardedValues": {
+								"QueryString": false,
+								"Cookies": {
+									"Forward": "none"
+								}
+							},
+							"ViewerProtocolPolicy": "redirect-to-https",
+							"LambdaFunctionAssociations": [
+								{
+									"Fn::If": [
+										"AddOriginResponseLambda",
+										{
+											"EventType": "origin-response",
+											"IncludeBody": false,
+											"LambdaFunctionARN": {
+												"Ref": "OriginResponseLambdaARN"
+											}
+										},
+										{
+											"Ref": "AWS::NoValue"
+										}
+									]
+								}
+							]
+						},
+						{
+							"PathPattern": "/*/content/*.eot",
+							"Compress": true,
+							"AllowedMethods": ["GET", "HEAD"],
+							"TargetOriginId": "StaticAppS3Origin",
+							"CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+							"ForwardedValues": {
+								"QueryString": false,
+								"Cookies": {
+									"Forward": "none"
+								}
+							},
+							"ViewerProtocolPolicy": "redirect-to-https",
+							"LambdaFunctionAssociations": [
+								{
+									"Fn::If": [
+										"AddOriginResponseLambda",
+										{
+											"EventType": "origin-response",
+											"IncludeBody": false,
+											"LambdaFunctionARN": {
+												"Ref": "OriginResponseLambdaARN"
+											}
+										},
+										{
+											"Ref": "AWS::NoValue"
+										}
+									]
+								}
+							]
+						},
+						{
+							"PathPattern": "/*/content/*.woff*",
+							"Compress": true,
+							"AllowedMethods": ["GET", "HEAD"],
+							"TargetOriginId": "StaticAppS3Origin",
+							"CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+							"ForwardedValues": {
+								"QueryString": false,
+								"Cookies": {
+									"Forward": "none"
+								}
+							},
+							"ViewerProtocolPolicy": "redirect-to-https",
+							"LambdaFunctionAssociations": [
+								{
+									"Fn::If": [
+										"AddOriginResponseLambda",
+										{
+											"EventType": "origin-response",
+											"IncludeBody": false,
+											"LambdaFunctionARN": {
+												"Ref": "OriginResponseLambdaARN"
+											}
+										},
+										{
+											"Ref": "AWS::NoValue"
+										}
+									]
+								}
+							]
+						},
+						{
+							"PathPattern": "/*/content/*",
+							"Compress": true,
+							"AllowedMethods": ["GET", "HEAD"],
+							"TargetOriginId": "StaticAppS3Origin",
+							"CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+							"ForwardedValues": {
+								"QueryString": false,
+								"Cookies": {
+									"Forward": "none"
+								}
+							},
+							"ViewerProtocolPolicy": "redirect-to-https",
+							"LambdaFunctionAssociations": [
+								{
+									"Fn::If": [
+										"AddOriginRequestLambda",
+										{
+											"EventType": "origin-request",
+											"IncludeBody": false,
+											"LambdaFunctionARN": {
+												"Ref": "S3OriginRequestLambdaARN"
+											}
+										},
+										{
+											"Ref": "AWS::NoValue"
+										}
+									]
+								}
+							]
+						}
+					],
+					"DefaultCacheBehavior": {
+						"Compress": true,
+						"AllowedMethods": ["GET", "HEAD"],
+						"TargetOriginId": "StaticAppS3Origin",
+						"ForwardedValues": {
+							"QueryString": false,
+							"Cookies": {
+								"Forward": "none"
+							}
+						},
+						"ViewerProtocolPolicy": "redirect-to-https",
+						"LambdaFunctionAssociations": [
+							{
+								"Fn::If": [
+									"AddViewerRequestLambda",
+									{
+										"EventType": "viewer-request",
+										"IncludeBody": false,
+										"LambdaFunctionARN": {
+											"Ref": "ViewerRequestLambdaARN"
+										}
+									},
+									{
+										"Ref": "AWS::NoValue"
+									}
+								]
+							},
+							{
+								"Fn::If": [
+									"AddOriginResponseLambda",
+									{
+										"EventType": "origin-response",
+										"IncludeBody": false,
+										"LambdaFunctionARN": {
+											"Ref": "OriginResponseLambdaARN"
+										}
+									},
+									{
+										"Ref": "AWS::NoValue"
+									}
+								]
+							},
+							{
+								"Fn::If": [
+									"AddOriginRequestLambda",
+									{
+										"EventType": "origin-request",
+										"IncludeBody": false,
+										"LambdaFunctionARN": {
+											"Ref": "S3OriginRequestLambdaARN"
+										}
+									},
+									{
+										"Ref": "AWS::NoValue"
+									}
+								]
+							}
+						]
+					},
+					"PriceClass": "PriceClass_100",
+					"ViewerCertificate": {
+						"AcmCertificateArn": {
+							"Fn::FindInMap": [
+								"AccountMap",
+								{
+									"Ref": "AWS::AccountId"
+								},
+								"ACMArn"
+							]
+						},
+						"MinimumProtocolVersion": "TLSv1.2_2018",
+						"SslSupportMethod": "sni-only"
+					},
+					"Restrictions": {
+						"GeoRestriction": {
+							"RestrictionType": "whitelist",
+							"Locations": ["US", "UM"]
+						}
+					},
+					"Logging": {
+						"Bucket": { "Fn::GetAtt": ["CloudFrontLogBucket", "DomainName"] },
+						"IncludeCookies": true,
+						"Prefix": ""
+					}
+				}
+			}
+		},
+		"CloudFront500ErrorRateAlarm": {
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"Namespace": "AWS/CloudFront",
+				"AlarmName": {
+					"Fn::Join": [
+						"",
+						[{ "Ref": "AWS::StackName" }, "_5XX_Rate_Exceeds_Limit"]
+					]
+				},
+				"AlarmDescription": "CDN 5XX Rate Exceeds Limit",
+				"MetricName": "5xxErrorRate",
+				"Dimensions": [
+					{
+						"Name": "DistributionId",
+						"Value": { "Ref": "CloudFrontDistribution" }
+					},
+					{
+						"Name": "Region",
+						"Value": "Global"
+					}
+				],
+				"Statistic": "Average",
+				"Period": 60,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanOrEqualToThreshold",
+				"Threshold": 1,
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				]
+			}
+		},
+		"CloudFront400ErrorRateAlarm": {
+			"Type": "AWS::CloudWatch::Alarm",
+			"Properties": {
+				"Namespace": "AWS/CloudFront",
+				"AlarmName": {
+					"Fn::Join": [
+						"",
+						[{ "Ref": "AWS::StackName" }, "_4XX_Rate_Exceeds_Limit"]
+					]
+				},
+				"AlarmDescription": "CDN 4XX Rate Exceeds Limit",
+				"MetricName": "4xxErrorRate",
+				"Dimensions": [
+					{
+						"Name": "DistributionId",
+						"Value": { "Ref": "CloudFrontDistribution" }
+					},
+					{
+						"Name": "Region",
+						"Value": "Global"
+					}
+				],
+				"Statistic": "Average",
+				"Period": 60,
+				"EvaluationPeriods": 1,
+				"ComparisonOperator": "GreaterThanOrEqualToThreshold",
+				"Threshold": 1,
+				"AlarmActions": [
+					{
+						"Ref": "XMattersSNS"
+					}
+				]
+			}
+		}
+	},
+	"Outputs": {
+		"CloudFrontDistribution": {
+			"Value": {
+				"Ref": "CloudFrontDistribution"
+			}
+		},
+		"CloudFrontDomain": {
+			"Value": {
+				"Fn::GetAtt": ["CloudFrontDistribution", "DomainName"]
+			}
+		}
+	}
+}

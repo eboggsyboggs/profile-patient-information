@@ -1,0 +1,117 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentpx_d6_j17_n20-latest"
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage ("Deploy Global - us-east-1") {
+            steps {
+                build job: 'Global Stack Deploy', parameters: [
+                    string(name: 'EnvironmentType', value: 'DevmainMirror'),
+                    string(name: 'BranchSpec', value: env.GIT_BRANCH),
+                    string(name: 'Region', value: 'us-east-1')
+                ]
+            }
+        }
+        stage ("Deploy Global - us-west-2") {
+            steps {
+                build job: 'Global Stack Deploy', parameters: [
+                    string(name: 'EnvironmentType', value: 'DevmainMirror'),
+                    string(name: 'BranchSpec', value: env.GIT_BRANCH),
+                    string(name: 'Region', value: 'us-west-2')
+                ]
+            }
+        }
+        stage ('Determine Environment Key') {
+            steps {
+                script {
+                    pwsh '''
+                        Import-Module ./scripts/powershell.psm1 -Force -DisableNameChecking
+                        Import-Module PXJenkins -Force -DisableNameChecking
+
+                        PXJ-AssumeStackBuilderRole -AccountId 054212416666
+
+                        # need to get an environment key to use in two separate deployments for devmain mirror
+                        PX-SetEnvironmentConfig -SuppressWarning -EnvironmentType DevmainMirror
+                        $environmentKey = (PX-GetEnvironmentConfig).EnvironmentKey
+
+                        Write-Host "Overriding devmain environment key with $environmentKey"
+
+                        $environmentKey | Out-File -FilePath ./environmentkey.txt
+                    '''
+                    devmainEnvironmentKey = readFile('environmentkey.txt').trim()
+
+                    println "devmain env key ${devmainEnvironmentKey}"
+                }
+            }
+        }
+        stage('Deploy Support Environments'){
+            steps {
+                parallel(
+                    "devmainMirror us-east-1": {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'DevmainMirror'),
+                            string(name: 'BranchSpec', value: env.GIT_BRANCH),
+                            string(name: 'Region', value: 'us-east-1'),
+                            string(name: 'EnvironmentKeyOverride', value: devmainEnvironmentKey)
+                        ]
+                    },
+                    "devmainMirror us-west-2": {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'DevmainMirror'),
+                            string(name: 'BranchSpec', value: env.GIT_BRANCH),
+                            string(name: 'Region', value: 'us-west-2'),
+                            string(name: 'EnvironmentKeyOverride', value: devmainEnvironmentKey)
+                        ]
+                    },
+                    devmainFeature: {
+                        build job: 'Known Environment Deploy', parameters: [
+                            string(name: 'EnvironmentType', value: 'DevmainFeature'),
+                            string(name: 'BranchSpec', value: env.GIT_BRANCH)
+                        ]
+                    }
+                )
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                def commitHash = GetLastBuiltCommitHash()
+
+                if (commitHash != null) {
+                    build job: 'Jira Updater', parameters: [
+                        string(name: 'LastCommitHash', value: commitHash),
+                        string(name: 'CurrentCommitHash', value: env.GIT_COMMIT),
+                        string(name: 'StatusName', value: 'Ready to Deploy')
+                    ]
+                }
+            }
+        }
+    }
+}
+
+@NonCPS // regex used below cannot be serialized
+def GetLastBuiltCommitHash () {
+    def previousBuild = currentBuild.rawBuild.getPreviousSuccessfulBuild()
+    def scmAction = previousBuild?.actions.find { action -> action instanceof hudson.plugins.git.util.BuildData }
+    def lastBuiltRevision = scmAction?.lastBuiltRevision
+
+    if (lastBuiltRevision == null) {
+        println "Could not find the last built revision.  Cannot update Jira.";
+        return null
+    }
+
+    println lastBuiltRevision
+    def matches = lastBuiltRevision =~ /Revision ([A-z0-9]+)/
+    def commitHash = matches[0][1]
+    return commitHash
+}

@@ -1,0 +1,31 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Update JIRA'){
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'bitbucket', passwordVariable: 'BitbucketPassword', usernameVariable: 'BitbucketUsername')]) {
+                    pwsh '''
+                        Import-Module PXJenkins -Force -DisableNameChecking
+
+                        PXJ-UpdateJira `
+                            -jiraUserName $ENV:BitbucketUsername `
+                            -jiraPassword $ENV:BitbucketPassword `
+                            -currentCommitHash $ENV:CurrentCommitHash `
+                            -lastCommitHash $ENV:LastCommitHash `
+                            -statusName $ENV:StatusName `
+                            -whatIf:($ENV:WhatIf -eq "true")
+                    '''
+                }
+            }
+        }
+    }
+}

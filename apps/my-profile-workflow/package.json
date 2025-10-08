@@ -1,0 +1,49 @@
+{
+	"name": "my-profile-workflow",
+	"version": "0.0.0",
+	"description": "",
+	"license": "PRIVATE",
+	"private": true,
+	"main": "index.js",
+	"type": "module",
+	"engines": {
+		"npm": ">=7.0.0"
+	},
+	"scripts": {
+		"dev": "cross-env NODE_OPTIONS='--import=tsx' webpack serve --config ./webpack.config.ts --mode development",
+		"build": "cross-env NODE_OPTIONS='--import=tsx' webpack --config ./webpack.config.ts",
+		"eslint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+		"stylelint": "stylelint --max-warnings 0 '**/*.{css,scss,sass}'",
+		"test": "vitest"
+	},
+	"repository": {
+		"type": "git",
+		"url": ""
+	},
+	"dependencies": {
+		"@athena/spark": "13.3.0",
+		"@athena/spark-amplitude": "0.2.0",
+		"@athena/spark-devtools": "2.0.0",
+		"react": "^18.2.0",
+		"react-dom": "^18.2.0",
+		"webpack-merge": "^6.0.1"
+	},
+	"devDependencies": {
+		"@athena/eslint-config-spark": "0.2.0",
+		"@athena/pex-webpack": "1.0.0",
+		"@athena/pex-tsconfig": "0.0.2",
+		"@types/react": "^18.2.34",
+		"@types/react-dom": "^18.2.14",
+		"@testing-library/jest-dom": "^6.4.8",
+		"@testing-library/react": "^16.0.0",
+		"@testing-library/user-event": "^14.5.2",
+		"jsdom": "^24.1.1",
+		"typescript": "^5.2.2",
+		"vitest": "^1.6.0",
+		"@vitest/coverage-istanbul": "^1.6.0",
+		"eslint-plugin-vitest-globals": "^1.3.1",
+		"cross-env": "^7.0.3",
+		"@types/webpack": "^5.28.5",
+		"tsx": "^4.16.2"
+	}
+}

@@ -1,0 +1,406 @@
+{
+	"AWSTemplateFormatVersion": "2010-09-09",
+	"Description": "",
+	"Parameters": {
+		"RepoAbbr": {
+			"Type": "String"
+		},
+		"DeploymentStyle": {
+			"Type": "String",
+			"AllowedValues": ["Initial", "Full"],
+			"Default": "Initial"
+		},
+		"EnvironmentSuffix": {
+			"Type": "String",
+			"Default": ""
+		},
+		"ExistingAddViewerRequestLambdaArn": {
+			"Type": "String",
+			"Default": ""
+		},
+		"ExistingOriginResponseLambdaARN": {
+			"Type": "String",
+			"Default": ""
+		},
+		"ExistingS3OriginRequestLambdaARN": {
+			"Type": "String",
+			"Default": ""
+		},
+		"XMattersJiraGroup": {
+			"Type": "String",
+			"Default": ""
+		},
+		"ProdTeamEmail": {
+			"Type": "String",
+			"Default": ""
+		},
+		"NonProdTeamEmail": {
+			"Type": "String",
+			"Default": ""
+		},
+		"ExistingCloudFrontOAI": {
+			"Type": "String",
+			"Default": "String"
+		}
+	},
+	"Conditions": {
+		"PerformFullDeployment": {
+			"Fn::Equals": [
+				"Full",
+				{
+					"Ref": "DeploymentStyle"
+				}
+			]
+		},
+		"IsPrimaryRegion": {
+			"Fn::Equals": [
+				"us-east-1",
+				{
+					"Ref": "AWS::Region"
+				}
+			]
+		},
+		"PerformFullDeploymentInPrimaryRegion": {
+			"Fn::And": [
+				{
+					"Condition": "PerformFullDeployment"
+				},
+				{
+					"Condition": "IsPrimaryRegion"
+				}
+			]
+		},
+		"IsProduction": {
+			"Fn::Equals": [
+				"224036907731",
+				{
+					"Ref": "AWS::AccountId"
+				}
+			]
+		}
+	},
+	"Mappings": {
+		"AccountMap": {
+			"224036907731": {
+				"ACMArn": "arn:aws:acm:us-east-1:224036907731:certificate/813ce447-c502-4dd9-a0e4-27550683b4ae",
+				"HostedZoneId": "Z06316071T2ZSSA72OMWJ",
+				"AccountType": "Prod"
+			},
+			"054212416666": {
+				"ACMArn": "arn:aws:acm:us-east-1:054212416666:certificate/0b614afe-54b0-438e-a634-d7377eaf9068",
+				"HostedZoneId": "Z0194296BBF3S0GZJFSC",
+				"AccountType": "NonProd"
+			}
+		}
+	},
+	"Resources": {
+		"DeploymentBucket": {
+			"Type": "AWS::S3::Bucket",
+			"Properties": {
+				"AccessControl": "Private",
+				"BucketEncryption": {
+					"ServerSideEncryptionConfiguration": [
+						{
+							"ServerSideEncryptionByDefault": {
+								"SSEAlgorithm": "AES256"
+							}
+						}
+					]
+				}
+			}
+		},
+		"CloudWatch": {
+			"Condition": "PerformFullDeployment",
+			"Type": "AWS::CloudFormation::Stack",
+			"Properties": {
+				"TemplateURL": {
+					"Fn::Join": [
+						"",
+						[
+							"https://",
+							{
+								"Fn::GetAtt": ["DeploymentBucket", "DomainName"]
+							},
+							"/cloudwatch.json"
+						]
+					]
+				},
+				"Parameters": {
+					"EnvironmentSuffix": {
+						"Ref": "EnvironmentSuffix"
+					},
+					"RepoAbbr": {
+						"Ref": "RepoAbbr"
+					},
+					"XMattersJiraGroup": {
+						"Ref": "XMattersJiraGroup"
+					},
+					"ProdTeamEmail": {
+						"Ref": "ProdTeamEmail"
+					},
+					"NonProdTeamEmail": {
+						"Ref": "NonProdTeamEmail"
+					}
+				}
+			}
+		},
+		"CDN": {
+			"Condition": "PerformFullDeployment",
+			"Type": "AWS::CloudFormation::Stack",
+			"Properties": {
+				"Parameters": {
+					"DeployLambdas": {
+						"Fn::If": ["IsPrimaryRegion", "true", "false"]
+					},
+					"ExistingCloudFrontOAI": {
+						"Fn::If": [
+							"IsPrimaryRegion",
+							{
+								"Ref": "S3OriginAccessId"
+							},
+							{
+								"Ref": "ExistingCloudFrontOAI"
+							}
+						]
+					}
+				},
+				"TemplateURL": {
+					"Fn::Join": [
+						"",
+						[
+							"https://",
+							{
+								"Fn::GetAtt": ["DeploymentBucket", "DomainName"]
+							},
+							"/cdnsupport.json"
+						]
+					]
+				}
+			}
+		},
+		"CloudFront": {
+			"Condition": "PerformFullDeploymentInPrimaryRegion",
+			"Type": "AWS::CloudFormation::Stack",
+			"Properties": {
+				"TemplateURL": {
+					"Fn::Join": [
+						"",
+						[
+							"https://",
+							{
+								"Fn::GetAtt": ["DeploymentBucket", "DomainName"]
+							},
+							"/shared/cloudfront.json"
+						]
+					]
+				},
+				"Parameters": {
+					"S3OriginDomainName": {
+						"Fn::GetAtt": ["CDN", "Outputs.S3OriginDomainName"]
+					},
+					"OriginAccessId": {
+						"Fn::GetAtt": ["CDN", "Outputs.S3OriginAccessIdentity"]
+					},
+					"Aliases": {
+						"Fn::Join": [
+							",",
+							[
+								{
+									"Fn::GetAtt": [
+										"MyProfileWorkflowDNSHelper",
+										"Outputs.DNSArray"
+									]
+								}
+							]
+						]
+					},
+					"ViewerRequestLambdaARN": {
+						"Ref": "ExistingAddViewerRequestLambdaArn"
+					},
+					"OriginResponseLambdaARN": {
+						"Ref": "ExistingOriginResponseLambdaARN"
+					},
+					"S3OriginRequestLambdaARN": {
+						"Ref": "ExistingS3OriginRequestLambdaARN"
+					},
+					"XMattersSNS": {
+						"Fn::GetAtt": ["CloudWatch", "Outputs.XMattersSNS"]
+					},
+					"DomainSuffix": {
+						"Fn::If": [
+							"IsProduction",
+							"ch.px.athenahealth.com",
+							"ch.px.nonprod.athenahealth.com"
+						]
+					}
+				}
+			}
+		},
+		"S3OriginAccessId": {
+			"Condition": "IsPrimaryRegion",
+			"Type": "AWS::CloudFront::CloudFrontOriginAccessIdentity",
+			"Properties": {
+				"CloudFrontOriginAccessIdentityConfig": {
+					"Comment": {
+						"Fn::Join": [
+							"-",
+							[
+								"CloudFrontOAI",
+								{
+									"Ref": "RepoAbbr"
+								}
+							]
+						]
+					}
+				}
+			}
+		},
+		"MyProfileWorkflowDNSHelper": {
+			"Condition": "PerformFullDeployment",
+			"Type": "AWS::CloudFormation::Stack",
+			"Properties": {
+				"TemplateURL": {
+					"Fn::Join": [
+						"",
+						[
+							"https://",
+							{
+								"Fn::GetAtt": ["DeploymentBucket", "DomainName"]
+							},
+							"/appdns.json"
+						]
+					]
+				},
+				"Parameters": {
+					"AppName": "my-profile-workflow",
+					"EnvironmentSuffix": {
+						"Ref": "EnvironmentSuffix"
+					},
+					"AccountType": {
+						"Fn::FindInMap": [
+							"AccountMap",
+							{
+								"Ref": "AWS::AccountId"
+							},
+							"AccountType"
+						]
+					},
+					"DeploymentStyle": "ReturnDNS"
+				}
+			}
+		},
+		"MyProfileWorkflowDNSRecords": {
+			"Condition": "PerformFullDeploymentInPrimaryRegion",
+			"Type": "AWS::CloudFormation::Stack",
+			"Properties": {
+				"TemplateURL": {
+					"Fn::Join": [
+						"",
+						[
+							"https://",
+							{
+								"Fn::GetAtt": ["DeploymentBucket", "DomainName"]
+							},
+							"/appdns.json"
+						]
+					]
+				},
+				"Parameters": {
+					"AppName": "my-profile-workflow",
+					"EnvironmentSuffix": {
+						"Ref": "EnvironmentSuffix"
+					},
+					"AccountType": {
+						"Fn::FindInMap": [
+							"AccountMap",
+							{
+								"Ref": "AWS::AccountId"
+							},
+							"AccountType"
+						]
+					},
+					"DeploymentStyle": "Full",
+					"CloudFrontDomain": {
+						"Fn::GetAtt": ["CloudFront", "Outputs.CloudFrontDomain"]
+					},
+					"HostedZoneId": {
+						"Fn::FindInMap": [
+							"AccountMap",
+							{
+								"Ref": "AWS::AccountId"
+							},
+							"HostedZoneId"
+						]
+					}
+				}
+			}
+		}
+	},
+	"Outputs": {
+		"DeploymentBucketName": {
+			"Value": {
+				"Ref": "DeploymentBucket"
+			}
+		},
+		"CDNViewerRequestLambdaArn": {
+			"Value": {
+				"Fn::GetAtt": ["CDN", "Outputs.ViewerRequestLambdaArn"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"CDNOriginResponseLambdaArn": {
+			"Value": {
+				"Fn::GetAtt": ["CDN", "Outputs.OriginResponseLambdaArn"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"CDNs3OriginRequestLambdaArn": {
+			"Value": {
+				"Fn::GetAtt": ["CDN", "Outputs.S3OriginRequestLambdaArn"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"CDNStaticAppBucketName": {
+			"Value": {
+				"Fn::GetAtt": ["CDN", "Outputs.StaticAppBucketName"]
+			},
+			"Condition": "PerformFullDeployment"
+		},
+		"CDNS3OriginDomainName": {
+			"Value": {
+				"Fn::GetAtt": ["CDN", "Outputs.S3OriginDomainName"]
+			},
+			"Condition": "PerformFullDeployment"
+		},
+		"CDNS3OriginAccessIdentity": {
+			"Value": {
+				"Fn::GetAtt": ["CDN", "Outputs.S3OriginAccessIdentity"]
+			},
+			"Condition": "PerformFullDeployment"
+		},
+		"CloudFrontDistribution": {
+			"Value": {
+				"Fn::GetAtt": ["CloudFront", "Outputs.CloudFrontDistribution"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"CloudFrontDomain": {
+			"Value": {
+				"Fn::GetAtt": ["CloudFront", "Outputs.CloudFrontDomain"]
+			},
+			"Condition": "PerformFullDeploymentInPrimaryRegion"
+		},
+		"XMattersSNS": {
+			"Value": {
+				"Fn::GetAtt": ["CloudWatch", "Outputs.XMattersSNS"]
+			},
+			"Condition": "PerformFullDeployment"
+		},
+		"XMattersSNSKMSKeyArn": {
+			"Value": {
+				"Fn::GetAtt": ["CloudWatch", "Outputs.XMattersSNSKMSKeyArn"]
+			},
+			"Condition": "PerformFullDeployment"
+		}
+	}
+}

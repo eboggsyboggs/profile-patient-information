@@ -1,0 +1,102 @@
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
+
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot'
+            image "$JenkinsAgentECRRepoUri:agentpx_d6_j17_n20-latest"
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Build') {
+            steps {
+                parallel(
+                    frontend: {
+                        pwsh '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-InstallFrontendDependencies
+                        '''
+                    },
+                    cdn: {
+                        pwsh '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-InstallCDNDependencies
+                        '''
+                    },
+                    assumeRole: {
+                        pwsh '''
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking -Force
+                            Import-Module PXJenkins -Force -DisableNameChecking
+
+                            PXJ-AssumeStackBuilderRole -AccountId 054212416666
+                            PX-SetEnvironmentConfig -ToEnvironmentVariable -AutoSelectBranch
+                        '''
+                    }
+                )
+            }
+        }
+
+        stage('Deploy & Test') {
+            parallel {
+                stage ("Environment Deploy") {
+                    steps {
+                        pwsh """
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking -Force
+
+                            PX-SetEnvironmentConfig -ToEnvironmentVariable -AutoSelectBranch
+                            PX-DeployEnvironment
+                        """
+                    }
+                }
+                stage ("CDN Unit Tests") {
+                    steps {
+                        pwsh script: '''
+                            $ErrorActionPreference = "Stop"
+                            Import-Module ./scripts/powershell.psm1 -DisableNameChecking
+                            PXS-ValidateCodeCDN
+                        '''
+                    }
+                }
+                stage ("Frontend Unit Tests") {
+                    steps {
+                        sh 'pnpm run test -- --coverage'
+                    }
+                }
+            }
+        }
+
+        stage("Publish Test Results") {
+            steps {
+                // Publish Coverage (JavaScript)
+                publishCoverage(
+                    adapters: [
+                        coberturaAdapter(
+                            path: 'test-coverage/cdn/cobertura-coverage.xml',
+                        ),
+                        coberturaAdapter(
+                            path: 'test-coverage/frontend/cobertura-coverage.xml'
+                        )
+                    ]
+                )
+            }
+        }
+    }
+    post {
+		cleanup {
+            pwsh """
+                Import-Module ./scripts/powershell.psm1 -DisableNameChecking -Force
+                PX-SetEnvironmentConfig -ToEnvironmentVariable -AutoSelectBranch
+                PX-Clean
+            """
+		}
+    }
+}
+

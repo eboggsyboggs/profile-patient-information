@@ -1,0 +1,43 @@
+import jenkins.model.Jenkins
+
+pipelineJob("/{FolderName}/Scheduled SCA Scan") {
+
+    description("Runs a SCA scan on a desired branch. By default, it will run once a month but can be can be kicked off manually")
+
+    logRotator {
+        daysToKeep(7)
+    }
+
+    properties {
+        pipelineTriggers {
+            triggers {
+                cron {
+                    spec("H 5 1 * *") // Run on the 1st of every month at ~midnight Central time
+                }
+            }
+        }
+    }
+
+    parameters {
+        stringParam('Branch', 'develop', 'e.g. develop or feature/branch-name')
+    }
+
+    definition {
+        cpsScm {
+            scm {
+                git {
+                    remote {
+                        url('https://bitbucket.athenahealth.com/projects/PX/repos/fe-ppd-workflows')
+                        credentials('bitbucket')
+                        branch('${Branch}')
+                    }
+
+                    extensions {
+                       cleanBeforeCheckout()
+                    }
+                }
+            }
+            scriptPath('scripts/pipelines/sched_sca_scan/sched_sca_scan.jenkinsfile')
+        }
+    }
+}

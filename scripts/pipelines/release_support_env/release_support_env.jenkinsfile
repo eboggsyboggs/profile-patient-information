@@ -1,0 +1,55 @@
+pipeline {
+    agent {
+        ecs {
+            inheritFrom 'shared-efs-spot' // must run on agent so env.GIT_BRANCH and env.GIT_COMMIT will be set
+        }
+    }
+
+    options {
+        ansiColor('xterm')
+    }
+
+    stages {
+        stage('Deploy Support Environments'){
+            steps {
+                build job: 'Known Environment Deploy', parameters: [
+                    string(name: 'EnvironmentType', value: 'CandidateMirror'),
+                    string(name: 'BranchSpec', value: env.GIT_BRANCH)
+                ]
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                def commitHash = GetLastBuiltCommitHash()
+
+                if (commitHash != null) {
+                    build job: 'Jira Updater', parameters: [
+                        string(name: 'LastCommitHash', value: commitHash),
+                        string(name: 'CurrentCommitHash', value: env.GIT_COMMIT),
+                        string(name: 'StatusName', value: 'Deploying')
+                    ]
+                }
+            }
+        }
+    }
+}
+
+@NonCPS // regex used below cannot be serialized
+def GetLastBuiltCommitHash () {
+    def previousBuild = currentBuild.rawBuild.getPreviousSuccessfulBuild()
+    def scmAction = previousBuild?.actions.find { action -> action instanceof hudson.plugins.git.util.BuildData }
+    def lastBuiltRevision = scmAction?.lastBuiltRevision
+
+    if (lastBuiltRevision == null) {
+        println "Could not find the last built revision.  Cannot update Jira.";
+        return null
+    }
+
+    println lastBuiltRevision
+    def matches = lastBuiltRevision =~ /Revision ([A-z0-9]+)/
+    def commitHash = matches[0][1]
+    return commitHash
+}
