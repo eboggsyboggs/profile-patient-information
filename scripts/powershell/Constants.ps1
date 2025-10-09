@@ -3,12 +3,12 @@
 #############################
 
 $PX_REPO_ABBR = "ppd";
-$PX_BITBUCKET_REPO = "";
+$PX_BITBUCKET_REPO = "fe-ppd-workflows";
 
-$PX_FRIENDLY_NAME = "CHA";
+$PX_FRIENDLY_NAME = "FE PDD Workflow";
 
 $PX_AWS_TAGS = @{
-    Function = "CHA";
+    Function = "FE PDD Workflow";
     Product  = "Patient Experience";
     Zone     = "Consumer Health";
     # Note team is used for AWS Tagging (Costs) & Also xMatters routing (Alerts).

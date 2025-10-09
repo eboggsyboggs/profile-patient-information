@@ -36,9 +36,9 @@
 ---
 
 - Merge the dev branch into the `develop` branch
-- Go to the Jenkins page for the CHA project: [https://jenkins.px.nonprod.athenahealth.com/](https://jenkins.px.nonprod.athenahealth.com/)
+- Go to the Jenkins page for the FE PDD Workflow project: [https://jenkins.px.nonprod.athenahealth.com/](https://jenkins.px.nonprod.athenahealth.com/)
 
-- Click on CHA
+- Click on FE PDD Workflow
 - Click on "Global Stack Deploy"
 - Click on "Build with Parameters"
 - Enter the following parameters:
