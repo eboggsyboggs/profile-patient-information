@@ -1,20 +1,20 @@
 {
   "version": 1,
-  "project": "[Patient Experience][CHA][]-${branch}",
-  "team": "CxServer/SP/AthenaHealth/Patient Experience/CHA",
+  "project": "[Patient Experience][FE PDD Workflow][]-${branch}",
+  "team": "CxServer/SP/AthenaHealth/Patient Experience/FE PDD Workflow",
   "sast": {
     "folderExcludes": "build,coverage,node_modules,public,__mocks__,test,intTest",
     "fileExcludes": "*.test.ts,*.test.tsx,package.json,package-lock.json,pnpm-lock.yaml"
   },
   "additionalProperties": {
     "cxFlow": {
-      "application": "CHA",
+      "application": "FE PDD Workflow",
       "branches": [
         "master",
         "develop"
       ],
       "jira": {
-        "project": "CHA"
+        "project": "FE PDD Workflow"
       }
     }
   }
