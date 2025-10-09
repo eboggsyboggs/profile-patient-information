@@ -3,7 +3,7 @@
 def mainBranches = ['master', 'develop'];
 
 def seedConfig = [
-    baseFolderName: '/CHA',
+    baseFolderName: '/FE PPD Workflows',
     customTokens: [
         // TestTokenExample: "This string will replace instances of the token {TestTokenExample}",
     ]
