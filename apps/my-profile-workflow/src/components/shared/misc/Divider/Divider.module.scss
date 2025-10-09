@@ -1,0 +1,7 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+@import '~@athena/spark/sass/_vendor/foundation-sites/scss/util/util';
+
+.divider.divider {
+  opacity: 0.3;
+}
