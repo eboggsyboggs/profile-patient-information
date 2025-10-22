@@ -1,0 +1,14 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/_vendor/foundation-sites/scss/util/util';
+@import '~@athena/spark/sass/spark-abstracts';
+
+:global(.fe_f_all) {
+  :global(.fe_c_signpost).emptyStateSignpost {
+    background-color: map.get($color-background, light);
+    border-radius: map.get($global-margin, xsmall);
+    display: flex;
+    justify-content: center;
+    margin: map.get($global-margin, large) 0 map.get($global-margin, large);
+    text-align: center;
+  }
+}

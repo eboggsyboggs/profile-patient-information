@@ -1,0 +1,17 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+@import '~@athena/spark/sass/_vendor/foundation-sites/scss/util/util';
+
+.noTopPadding {
+  :global(.fe_c_form-field__label):global(.fe_c_form-field__label) {
+    padding-top: 0;
+  }
+}
+
+.checkboxUnder.checkboxUnder {
+  margin-bottom: map.get($global-margin, xsmall)
+}
+
+.fieldWithCheckbox {
+  padding-bottom: map.get($global-margin, medium)
+}

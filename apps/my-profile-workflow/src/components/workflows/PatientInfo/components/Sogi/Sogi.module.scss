@@ -1,0 +1,20 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+
+.lightboxButton {
+  background-color: map.get($color-background, default);
+  border: 0;
+  color: map.get($color-interaction, default) !important;
+  margin-bottom: map.get($global-margin, medium);
+  padding-left: 0;
+
+  &:hover {
+    cursor: pointer;
+  }
+}
+
+.genderIdentityLightbox {
+  :global(.fe_c_lightbox .fe_c_lightbox__header) {
+    border-bottom: 0;
+  }
+}

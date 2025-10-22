@@ -1,0 +1,122 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/_vendor/foundation-sites/scss/util/util';
+@import '~@athena/spark/sass/spark-abstracts';
+
+:global(.fe_f_all) {
+	.patientInfoPage {
+		background-position: 50% 180px;
+		background-repeat: no-repeat;
+		background-size: cover;
+
+		:global(.doubleHeightLabel) :global(.fe_c_label) {
+			height: 2lh;
+		}
+
+		:global(.fe_c_select),
+		:global(.fe_c_multiselect__control) {
+			transition:
+				border-width 250ms,
+				padding 250ms,
+				box-shadow 250ms cubic-bezier(0.215, 0.61, 0.355, 1),
+				border-color 250ms cubic-bezier(0.215, 0.61, 0.355, 1),
+				background-color 250ms cubic-bezier(0.215, 0.61, 0.355, 1),
+				color 250ms cubic-bezier(0.215, 0.61, 0.355, 1),
+				fill 250ms cubic-bezier(0.215, 0.61, 0.355, 1),
+				stroke 250ms cubic-bezier(0.215, 0.61, 0.355, 1);
+		}
+
+		:global(.fe_c_multiselect__indicators) {
+			padding-right: 5px;
+		}
+
+		:global(.fe_c_radiogroup.fe_c_form-field__input) {
+			max-width: 90%;
+		}
+
+		:global(.fe_c_form-field--large .fe_c_multiselect__control):hover {
+			padding: 1px;
+		}
+
+		:global(.fe_c_form-field__input-slot) {
+			margin-bottom: 0;
+		}
+
+		:global(.signpost) {
+			:global(.fe_c_signpost__media) {
+				margin-right: 0;
+			}
+
+			&:global(.fe_c_signpost--padded) {
+				padding: 24px;
+			}
+
+			max-width: unset;
+
+			@include breakpoint(medium) {
+				max-width: 350px;
+			}
+		}
+
+		:global(.selectInputRow) {
+			:global(.leftCol) {
+				padding-right: 4px;
+
+				:global(.fe_c_form-field) {
+					margin-bottom: 0 !important;
+				}
+			}
+
+			:global(.rightCol) {
+				padding-left: 4px;
+				padding-right: map.get($global-padding, none);
+
+				:global(.fe_c_form-field) {
+					margin-bottom: 0 !important;
+				}
+			}
+		}
+
+		:global(.fe_c_card) {
+			margin-bottom: 16px;
+
+			:global(.fe_c_card__content):global(.fe_c_card__content--padded) {
+				@include breakpoint(large) {
+					padding: map.get($global-padding, xlarge);
+				}
+			}
+		}
+
+		:global(.fe_c_heading--subsection) {
+			flex-wrap: wrap;
+		}
+
+		:global(.demographicsCopy) {
+			font-size: map.get($font-size, default);
+			font-weight: initial;
+			width: 100%;
+		}
+
+		:global(.noLabel) {
+			:global(.fe_c_form-field__label) {
+				padding-top: 0 !important;
+			}
+		}
+
+		:global(.noLabelInput) {
+			:global(.fe_c_form-field__label) {
+				height: 0;
+				padding-bottom: 0 !important;
+				padding-top: 0 !important;
+				visibility: hidden;
+			}
+
+			label {
+				height: 0;
+			}
+		}
+	}
+
+	.buttonsContainer {
+		margin-top: map.get($global-padding, medium);
+	}
+}

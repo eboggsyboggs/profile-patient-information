@@ -1,0 +1,9 @@
+@import '~@athena/spark/sass/spark-abstracts';
+
+:global(.fe_f_all) {
+  .button.button {
+    font-size: 18px;
+    height: unset;
+    padding: 16px 40px;
+  }
+}

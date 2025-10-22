@@ -1,0 +1,6 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+
+.marginBottom.marginBottom {
+  margin-bottom: map.get($global-margin, medium);
+}

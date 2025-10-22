@@ -1,0 +1,24 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+
+%base-announced-loader-rules {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  min-height: 50px;
+  width: 100%;
+}
+
+.cardAnnouncedLoader {
+  @extend %base-announced-loader-rules;
+
+  padding: 150px 0;
+}
+
+.inlineAnnouncedLoader {
+  @extend %base-announced-loader-rules;
+
+  padding: map.get($global-padding, xlarge) 0;
+}

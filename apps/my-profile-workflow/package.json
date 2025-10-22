@@ -7,10 +7,11 @@
 	"main": "index.js",
 	"type": "module",
 	"engines": {
-		"npm": ">=7.0.0"
+		"node": ">=20.10.0",
+		"pnpm": ">=8.3.1"
 	},
 	"scripts": {
-		"dev": "cross-env NODE_OPTIONS='--import=tsx' webpack serve --config ./webpack.config.ts --mode development",
+		"dev": "cross-env NODE_OPTIONS='--import=tsx' webpack-dev-server --config ./webpack.config.ts --mode development",
 		"build": "cross-env NODE_OPTIONS='--import=tsx' webpack --config ./webpack.config.ts",
 		"eslint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
 		"stylelint": "stylelint --max-warnings 0 '**/*.{css,scss,sass}'",
@@ -21,29 +22,55 @@
 		"url": ""
 	},
 	"dependencies": {
+		"@apollo/client": "^3.7.7",
 		"@athena/spark": "13.3.0",
 		"@athena/spark-amplitude": "0.2.0",
 		"@athena/spark-devtools": "2.0.0",
+		"classnames": "^2.5.1",
+		"copy-webpack-plugin": "^13.0.1",
+		"dayjs": "^1.11.18",
+		"graphql": "^16.11.0",
+		"html-webpack-plugin": "^5.6.4",
+		"i18next": "^25.5.3",
+		"i18next-browser-languagedetector": "^8.2.0",
+		"immer": "10.0.3",
+		"msw": "2.1.7",
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0",
-		"webpack-merge": "^6.0.1"
+		"react-error-boundary": "^3.1.4",
+		"react-i18next": "11.18.6",
+		"react-router": "6.4.2",
+		"react-router-dom": "6.4.2",
+		"react-text-mask": "5.5.0",
+		"tslib": "^2.5.0",
+		"webpack-dev-server": "^5.2.2",
+		"webpack-merge": "^6.0.1",
+		"zustand": "^4.4.3"
 	},
 	"devDependencies": {
 		"@athena/eslint-config-spark": "0.2.0",
-		"@athena/pex-webpack": "1.0.0",
 		"@athena/pex-tsconfig": "0.0.2",
-		"@types/react": "^18.2.34",
-		"@types/react-dom": "^18.2.14",
+		"@athena/pex-webpack": "1.0.0",
 		"@testing-library/jest-dom": "^6.4.8",
 		"@testing-library/react": "^16.0.0",
 		"@testing-library/user-event": "^14.5.2",
+		"@types/react": "^18.2.34",
+		"@types/react-dom": "^18.2.14",
+		"@types/react-text-mask": "^5.4.14",
+		"@types/webpack": "^5.28.5",
+		"@vitest/coverage-istanbul": "^1.6.0",
+		"cross-env": "^7.0.3",
+		"eslint-plugin-prettier": "^4.2.1",
+		"eslint-plugin-vitest-globals": "^1.3.1",
 		"jsdom": "^24.1.1",
+		"tsx": "^4.16.2",
 		"typescript": "^5.2.2",
 		"vitest": "^1.6.0",
-		"@vitest/coverage-istanbul": "^1.6.0",
-		"eslint-plugin-vitest-globals": "^1.3.1",
-		"cross-env": "^7.0.3",
-		"@types/webpack": "^5.28.5",
-		"tsx": "^4.16.2"
+		"webpack": "^5.88.2"
+	},
+	"msw": {
+		"workerDirectory": [
+			"public"
+		]
 	}
 }

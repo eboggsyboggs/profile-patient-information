@@ -1,0 +1,13 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+
+.wrapper {
+  margin-top: map.get($global-margin, small);
+  padding-bottom: map.get($global-padding, medium);
+  padding-top: map.get($global-padding, medium);
+}
+
+.heading {
+  display: flex;
+  margin-top: map.get($global-margin, small);
+}

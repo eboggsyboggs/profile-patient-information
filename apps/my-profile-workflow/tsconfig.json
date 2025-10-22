@@ -6,10 +6,24 @@
 	"compilerOptions": {
 		"baseUrl": ".",
 		"paths": {
-			"@/*": ["src/*"]
-		},
-		"rootDir": "src"
+			"@/*": ["src/*"],
+			"~api/*": ["api/*"],
+			"~i18n": ["src/lang/i18n.ts"],
+			"~images/*": ["src/assets/images/*"],
+			"~lib/*": ["src/lib/*"],
+			"~mocks/*": ["__mocks__/*"],
+			"~mutations/*": ["graphql/mutations/*"],
+			"~providers/*": ["src/components/providers/*"],
+			"~queries/*": ["graphql/queries/*"],
+			"~routes": ["src/Routes.ts"],
+			"~schema": ["src/codegen/graphql-schema.ts"],
+			"~shared/*": ["src/components/shared/*"],
+			"~types/*": ["src/types/*"],
+			"~workflows/*": ["src/components/workflows/*"]
+		}
+		// "rootDir": "src"
+		// "rootDir": "./my-profile-workflow"
 	},
-	"include": ["src/**/*", "typings/*.d.ts"],
+	"include": ["src/**/*", "typings/*.d.ts", "src/index.tsx"],
 	"exclude": ["node_modules", "../../node_modules"]
 }

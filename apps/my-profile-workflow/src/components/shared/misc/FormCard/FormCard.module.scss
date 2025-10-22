@@ -1,0 +1,41 @@
+@use 'sass:map';
+@import '~@athena/spark/sass/spark-abstracts';
+@import '~@athena/spark/sass/_vendor/foundation-sites/scss/util/util';
+
+.infoWrapper {
+  padding-bottom: map.get($global-padding, medium);
+}
+
+.infoHeading {
+  padding-top: map.get($global-padding, small);
+}
+
+.infoText {
+  padding-bottom: map.get($global-padding, small);
+  padding-top: map.get($global-padding, small);
+}
+
+.buttonWrapper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  @include breakpoint(medium up) {
+    flex-direction: row;
+  }
+}
+
+.buttonWrapper > * {
+  margin-right: map.get($global-padding, small);
+}
+
+.footerWrapper {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: map.get($global-padding, medium);
+  padding-top: map.get($global-padding, medium);
+
+  :global(.fe_c_inline-alert) {
+    padding-bottom: map.get($global-padding, medium);
+  }
+}
