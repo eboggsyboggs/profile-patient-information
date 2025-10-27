@@ -1,0 +1,118 @@
+@keyframes shimmer {
+	0% {
+		background-position: -468px 0;
+	}
+	100% {
+		background-position: 468px 0;
+	}
+}
+
+.container {
+	max-width: 430px;
+	margin: 0 auto;
+	padding: 16px;
+	background-color: var(--color-background-default, #ffffff);
+	min-height: 100vh;
+	
+	@media (min-width: 768px) {
+		max-width: 928px;
+		padding: 24px 24px 48px;
+	}
+}
+
+.header {
+	margin-bottom: 16px;
+}
+
+.backButton {
+	color: var(--text-link, #0066cc);
+	font-size: 16px;
+	padding: 0;
+	text-decoration: none;
+	
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.pageTitle {
+	font-family: 'Source Serif Pro', serif;
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 40px;
+	margin-bottom: 24px;
+	color: var(--text-primary, #2e2e2e);
+}
+
+.sectionTitle {
+	/* Section Heading */
+	font-family: 'Source Serif Pro', serif !important;
+	font-size: 24px !important;
+	font-style: normal !important;
+	font-weight: 700 !important;
+	line-height: 29px !important; /* 120.833% */
+	color: var(--Text-Primary, #2E2E2E) !important;
+	margin: 0 !important;
+}
+
+.section {
+	background-color: var(--layer-primary, #ffffff);
+	border-radius: 8px;
+	padding: 0;
+	margin-bottom: 16px;
+	
+	@media (min-width: 768px) {
+		border-radius: 4px;
+		padding: 0;
+		margin-bottom: 48px;
+	}
+}
+
+.sectionHeader {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 16px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--Border-Primary, #949494);
+}
+
+.editButtonSkeleton {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: linear-gradient(to right, #f0f0f0 0%, #e0e0e0 50%, #f0f0f0 100%);
+	background-size: 800px 100px;
+	animation: shimmer 2s infinite linear;
+}
+
+.sectionContent {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.skeletonField {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.skeletonLabel {
+	width: 128px;
+	height: 16px;
+	border-radius: 4px;
+	background: linear-gradient(to right, #f0f0f0 0%, #e0e0e0 50%, #f0f0f0 100%);
+	background-size: 800px 100px;
+	animation: shimmer 2s infinite linear;
+}
+
+.skeletonValue {
+	width: 100%;
+	max-width: 328px;
+	height: 24px;
+	border-radius: 4px;
+	background: linear-gradient(to right, #f0f0f0 0%, #e0e0e0 50%, #f0f0f0 100%);
+	background-size: 800px 100px;
+	animation: shimmer 2s infinite linear;
+}

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
-import { EmptyPatient } from '~mocks/patient';
+import MockPatient from '~mocks/patient';
 import type { Patient } from '~types/shared';
 
 interface PatientStore {
@@ -10,7 +10,7 @@ interface PatientStore {
 
 const usePatient = create<PatientStore>()(
 	immer((set) => ({
-		patient: EmptyPatient,
+		patient: MockPatient,
 		setPatient: (patient) => {
 			set((state) => {
 				state.patient = patient;

@@ -21,6 +21,9 @@ export default function webpackConfig(env: Environment, argv: Argv) {
 				'~workflows': path.resolve(__dirname, 'src/components/workflows'),
 			},
 		},
+		devServer: {
+			port: 8080,
+		},
 	});
 
 	return mergedConfig;

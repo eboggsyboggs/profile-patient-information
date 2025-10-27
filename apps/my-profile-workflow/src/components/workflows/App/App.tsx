@@ -1,14 +1,18 @@
-import Heading from '@athena/spark/Heading';
 import SparkRoot from '@athena/spark/Root';
 import '@athena/spark/dist/spark.css';
 import React, { useState } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import ApolloWrapper from '~lib/apollo';
 import { DevConfig, isDev } from '~lib/dev';
+import { RoutePath } from '~routes';
 import DevSettingsProvider, {
 	getDefaultDevConfig,
 } from '~shared/dev/DevSettings';
 import usePatient from '~shared/stores/usePatient';
-import PatientInfoPage from '../PatientInfo';
+import ProfileView from '../Profile';
+import EditContactInfo from '../Profile/EditContactInfo';
+import EditBillingInfo from '../Profile/EditBillingInfo';
+import EditPersonalInfo from '../Profile/EditPersonalInfo';
 
 const DevMenuLazy = React.lazy(
 	() =>
@@ -28,8 +32,24 @@ export default function App() {
 		<SparkRoot key={rerender}>
 			<DevSettingsProvider defaultDevSettings={appConfig}>
 				<ApolloWrapper>
-					<Heading>Hello</Heading>
-					<PatientInfoPage patient={patient} setPatient={setPatient} />
+					<BrowserRouter>
+						<Routes>
+							<Route path="/" element={<ProfileView patient={patient} />} />
+							<Route path={RoutePath.Profile} element={<ProfileView patient={patient} />} />
+							<Route 
+								path={RoutePath.ProfileEditContact} 
+								element={<EditContactInfo patient={patient} setPatient={setPatient} />} 
+							/>
+							<Route 
+								path={RoutePath.ProfileEditBilling} 
+								element={<EditBillingInfo patient={patient} />} 
+							/>
+							<Route 
+								path={RoutePath.ProfileEditPersonal} 
+								element={<EditPersonalInfo patient={patient} setPatient={setPatient} />} 
+							/>
+						</Routes>
+					</BrowserRouter>
 					{isDev ? (
 						<DevMenuLazy
 							onReload={(conf) => {

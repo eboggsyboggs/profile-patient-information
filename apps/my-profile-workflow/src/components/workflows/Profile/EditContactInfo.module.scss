@@ -1,0 +1,280 @@
+.container {
+	max-width: 430px;
+	margin: 0 auto;
+	padding: 16px;
+	background-color: var(--color-background-default, #ffffff);
+	min-height: 100vh;
+	
+	@media (min-width: 768px) {
+		max-width: 928px;
+		padding: 24px 24px 48px;
+	}
+}
+
+.header {
+	margin-bottom: 16px;
+}
+
+.cancelLink {
+	color: var(--text-link, #0066cc);
+	font-family: 'Source Sans Pro', sans-serif;
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 28px;
+	padding: 0;
+	text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.pageTitle {
+	font-family: 'Source Serif Pro', serif;
+	font-size: 32px;
+	font-weight: 700;
+	line-height: 40px;
+	margin-bottom: 16px;
+	color: var(--text-primary, #2e2e2e);
+}
+
+.signpost {
+	margin-bottom: 24px;
+	
+	:global(.fe_c_signpost__media) {
+		display: none !important;
+	}
+}
+
+.formSection {
+	background-color: var(--layer-primary, #ffffff);
+	border-radius: 8px;
+	padding: 0;
+	margin-bottom: 16px;
+	
+	// Mobile: Large form fields
+	:global(.fe_c_form-field) {
+		input,
+		select,
+		textarea {
+			font-size: 20px !important;
+			line-height: 24px !important;
+			padding: 16px !important;
+			min-height: 56px !important;
+		}
+		
+		select {
+			padding-left: 16px;
+			padding-right: 16px;
+		}
+		
+		label {
+			font-size: 16px !important;
+			line-height: 20px !important;
+		}
+	}
+	
+	// Adjust select dropdown chevron position
+	:global(.fe_c_input__wrapper) {
+		select {
+			background-position: right 8px center !important;
+		}
+	}
+	
+	@media (min-width: 768px) {
+		background-color: transparent;
+		border-radius: 0;
+		padding: 0;
+		margin-bottom: 48px;
+		
+		// Desktop: Small form fields
+		:global(.fe_c_form-field) {
+			input,
+			select,
+			textarea {
+				font-size: 16px !important;
+				line-height: 20px !important;
+				padding: 12px !important;
+				min-height: 44px !important;
+			}
+			
+			label {
+				font-size: 14px !important;
+				line-height: 18px !important;
+			}
+		}
+		
+		// Compact fields for date, phone, and ZIP
+		:global(#birthDate) {
+			max-width: 300px !important;
+			width: 300px !important;
+			font-size: 16px !important;
+			line-height: 20px !important;
+			padding: 12px !important;
+			min-height: 44px !important;
+			height: 44px !important;
+			
+			input {
+				max-width: 300px !important;
+				width: 100% !important;
+				font-size: 16px !important;
+				line-height: 20px !important;
+				padding: 12px !important;
+				min-height: 44px !important;
+				height: 44px !important;
+			}
+		}
+		
+		:global(#mobilePhone),
+		:global(#homePhone),
+		:global(#postalCode) {
+			max-width: 300px !important;
+			width: 300px !important;
+			font-size: 16px !important;
+			line-height: 20px !important;
+			padding: 12px !important;
+			min-height: 44px !important;
+			height: 44px !important;
+			box-sizing: border-box !important;
+		}
+		
+		// Date picker container
+		:global(.fe_c_date) {
+			max-width: 300px !important;
+			width: 300px !important;
+			
+			input {
+				max-width: 300px !important;
+				width: 100% !important;
+				font-size: 16px !important;
+				line-height: 20px !important;
+				padding: 12px !important;
+				min-height: 44px !important;
+				height: 44px !important;
+				box-sizing: border-box !important;
+			}
+		}
+		
+		// Form field wrapper for date
+		:global(.fe_c_form-field):has(#birthDate) {
+			max-width: 300px !important;
+		}
+		
+		// Phone number fields
+		:global([id*="Phone"]) {
+			max-width: 300px !important;
+			
+			input {
+				max-width: 300px !important;
+				width: 100% !important;
+				font-size: 16px !important;
+				line-height: 20px !important;
+				padding: 12px !important;
+				min-height: 44px !important;
+				height: 44px !important;
+				box-sizing: border-box !important;
+			}
+		}
+		
+		// ZIP code field
+		:global(.fe_c_form-field):has(#postalCode) {
+			max-width: 300px !important;
+			
+			input {
+				font-size: 16px !important;
+				line-height: 20px !important;
+				padding: 12px !important;
+				min-height: 44px !important;
+				height: 44px !important;
+				box-sizing: border-box !important;
+			}
+		}
+		
+		// State field
+		:global(.fe_c_form-field):has(#state) {
+			flex: 1;
+			min-width: 0;
+		}
+	}
+}
+
+// Desktop: State and ZIP code in same row
+@media (min-width: 768px) {
+	.formSection {
+		// Target the layout grid row (fe_l_grid-row)
+		:global(.fe_l_grid-row.selectInputRow) {
+			display: flex !important;
+			flex-direction: row !important;
+			gap: 16px !important;
+			margin-bottom: 16px !important;
+			flex-wrap: nowrap !important;
+			
+			// Target the grid columns (leftCol and rightCol)
+			> :global(.fe_l_grid-row__col) {
+				flex: 1 !important;
+				width: 50% !important;
+				max-width: 50% !important;
+				min-width: 0 !important;
+				margin: 0 !important;
+				padding: 0 !important;
+				
+				// Each column contains a form field
+				> :global(.fe_c_form-field) {
+					width: 100% !important;
+					
+					// The form field has a nested grid row for label/input
+					> :global(.fe_l_grid-row) {
+						display: flex !important;
+						flex-direction: column !important;
+						
+						// Label column should be full width
+						> :global(.fe_l_grid-row__col.fe_c_form-field__label) {
+							width: 100% !important;
+							max-width: 100% !important;
+							margin-bottom: 4px !important;
+						}
+						
+						// Input column should be full width
+						> :global(.fe_l_grid-row__col.fe_c_form-field__right) {
+							width: 100% !important;
+							max-width: 100% !important;
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+.sectionTitle {
+	font-family: 'Source Serif Pro', serif;
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 29px;
+	color: var(--text-primary, #2e2e2e);
+	margin: 0 0 16px 0;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--border-primary, #949494);
+}
+
+.buttonContainer {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin-top: 24px;
+	
+	@media (min-width: 768px) {
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 16px;
+		padding-top: 32px;
+		
+		button {
+			flex: 1;
+			max-width: 50%;
+		}
+	}
+}
