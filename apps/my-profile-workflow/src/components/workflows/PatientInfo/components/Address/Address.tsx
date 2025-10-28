@@ -39,8 +39,8 @@ const Address: React.FC<AddressProps> = (props) => {
 				autoComplete='address-line1'
 				id='line'
 				className='fe_u_margin--bottom-small'
-				ariaLabel={t(t('MAILING_ADDRESS'))}
-				label={t(t('MAILING_ADDRESS'))}
+				ariaLabel={t('MAILING_ADDRESS')}
+				label={t('MAILING_ADDRESS')}
 				value={address.line}
 				onChange={handleChange}
 				required
@@ -48,7 +48,7 @@ const Address: React.FC<AddressProps> = (props) => {
 			<FormField
 				autoComplete='address-line2'
 				id='unit'
-				className='fe_u_margin--bottom-medium noLabelInput'
+				className='fe_u_margin--bottom-small noLabelInput'
 				placeholder={t('UNIT_PLACEHOLDER')}
 				ariaLabel={t('UNIT')}
 				label={t('UNIT')}
@@ -58,8 +58,8 @@ const Address: React.FC<AddressProps> = (props) => {
 			<RequiredFormField
 				autoComplete='address-level3'
 				id='city'
-				ariaLabel={t(t('CITY'))}
-				label={t(t('CITY'))}
+				ariaLabel={t('CITY')}
+				label={t('CITY')}
 				value={address.city}
 				onChange={handleChange}
 				required

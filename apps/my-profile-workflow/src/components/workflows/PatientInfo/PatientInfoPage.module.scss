@@ -114,6 +114,24 @@
 				height: 0;
 			}
 		}
+
+		// Remove top padding on form field labels for desktop
+		@include breakpoint(large) {
+			:global(.fe_c_form-field__label):global(.fe_c_form-field__label),
+			:global(.fe_l_grid-row__col.fe_c_form-field__label),
+			:global(.fe_c_form-field__label--forced-above),
+			:global(.fe_l_grid-row__col--large-12.fe_c_form-field__label),
+			:global(.fe_l_grid-row__col.fe_c_form-field__label.fe_c_form-field__label--forced-above) {
+				padding-top: 0 !important;
+				margin-top: 0 !important;
+			}
+			
+			:global(.fe_c_label),
+			:global(.fe_c_form-field__label) :global(.fe_c_label) {
+				padding-top: 0 !important;
+				margin-top: 0 !important;
+			}
+		}
 	}
 
 	.buttonsContainer {

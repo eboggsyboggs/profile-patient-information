@@ -64,14 +64,13 @@ const PhoneInfo: React.FC<PhoneInfoProps> = (props) => {
 	return (
 		<>
 			<GridRow
-				className='selectInputRow preventFullWidth fe_u_margin--bottom-medium'
+				className='selectInputRow preventFullWidth fe_u_margin--bottom-small'
 				nested>
 				<GridCol className='leftCol' width={{ large: 6, medium: 6, small: 6 }}>
 					<PhoneNumber
 						id='primaryPhone'
 						ariaLabel={t('PRIMARY_PHONE')}
 						labelText={t('PRIMARY_PHONE')}
-						value={phoneNumber}
 						setValue={(value) => setVal(phoneInfo.phoneType, value)}
 						error={errorsState.phoneNumber}
 						setError={setPhoneNumberError}

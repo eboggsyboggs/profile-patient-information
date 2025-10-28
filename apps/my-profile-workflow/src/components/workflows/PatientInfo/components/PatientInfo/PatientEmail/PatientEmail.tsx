@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import useDisabledTooltip from '~shared/hooks/useDisabledTooltip';
 import Email from '~shared/inputs/Email';
 import RequiredFormField from '~shared/inputs/RequiredFormField';
+import FormFieldLabelWithInfo from '~shared/misc/FormFieldLabelWithInfo';
 import { PatientInfoProps } from '~types/shared';
 import styles from './PatientEmail.module.scss';
 
@@ -24,13 +25,22 @@ const PatientEmail = ({
 		}));
 	};
 
+	const emailLabel = (
+		<FormFieldLabelWithInfo
+			amplitudeEventAction='EmailTooltip'
+			id='email'
+			text={t('EMAIL')}
+			tooltipText="We'll use your email to send you appointment reminders, test results, and other important health information."
+		/>
+	);
+
 	const disabled = info.disableEmail || info.noEmail;
 	return (
 		<section className={cx({ [styles.fieldWithCheckbox]: !info.disableEmail })}>
 			<Email
 				id='email'
 				ariaLabel={t('EMAIL')}
-				labelText={t('EMAIL')}
+				labelText={emailLabel}
 				value={info.email}
 				className={cx({ [styles.checkboxUnder]: !info.disableEmail })}
 				setValue={(value: string) => setVal('email', value)}

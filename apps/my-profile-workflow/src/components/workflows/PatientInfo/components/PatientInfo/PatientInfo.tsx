@@ -54,7 +54,7 @@ const PatientInfo = ({
 			<FormField
 				autoComplete='nickname'
 				id='firstNameUsed'
-				className='fe_u_margin--bottom-medium noLabel'
+				className='fe_u_margin--bottom-small noLabel'
 				label={firstNameUsedLabel}
 				ariaLabel={t('FIRST_NAME_USED')}
 				value={info.firstNameUsed}

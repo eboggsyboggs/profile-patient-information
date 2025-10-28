@@ -50,7 +50,7 @@ const Sogi: React.FC<SogiProps> = (props) => {
 			<>
 				<FormField
 					id='sex'
-					className='fe_u_margin--bottom-medium selectStyling preventFullWidth'
+					className='fe_u_margin--bottom-small selectStyling preventFullWidth'
 					aria-label={t('ASSIGNED_SEX')}
 					label={t('ASSIGNED_SEX')}
 					value={sogi.sex}
@@ -93,7 +93,7 @@ const Sogi: React.FC<SogiProps> = (props) => {
 
 				<FormField
 					id='orientation'
-					className={`fe_u_margin--bottom-${orientationIsOther ? 'small' : 'medium'} selectStyling preventFullWidth`}
+					className='fe_u_margin--bottom-small selectStyling preventFullWidth'
 					aria-label={t('SEXUAL_ORIENTATION')}
 					label={t('SEXUAL_ORIENTATION')}
 					value={sogi.orientation}
@@ -109,7 +109,7 @@ const Sogi: React.FC<SogiProps> = (props) => {
 				{orientationIsOther && (
 					<RequiredFormField
 						id='orientationOther'
-						className='fe_u_margin--bottom-large'
+						className='fe_u_margin--bottom-small'
 						placeholder={t('PLEASE_DESCRIBE')}
 						ariaLabel={t('OTHER_PLEASE_SPECIFY')}
 						label={t('OTHER_PLEASE_SPECIFY')}

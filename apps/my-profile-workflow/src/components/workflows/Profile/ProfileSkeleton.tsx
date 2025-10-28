@@ -1,4 +1,6 @@
 import Heading from '@athena/spark/Heading';
+import TabPane from '@athena/spark/TabPane';
+import Tabs from '@athena/spark/Tabs';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RoutePath } from '~routes';
@@ -33,61 +35,57 @@ const ProfileSkeleton: React.FC = () => {
 				{t('PATIENT_INFORMATION')}
 			</Heading>
 			
-			{/* Contact Information Section */}
-			<section className={styles.section}>
-				<div className={styles.sectionHeader}>
-					<Heading tag="h2" variant="subsection" className={styles.sectionTitle}>
-						{t('CONTACT_INFORMATION')}
-					</Heading>
-					<div className={styles.editButtonSkeleton} />
-				</div>
-				<div className={styles.sectionContent}>
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-				</div>
-			</section>
-			
-			{/* Billing Information Section */}
-			<section className={styles.section}>
-				<div className={styles.sectionHeader}>
-					<Heading tag="h2" variant="subsection" className={styles.sectionTitle}>
-						{t('BILLING_INFORMATION')}
-					</Heading>
-					<div className={styles.editButtonSkeleton} />
-				</div>
-				<div className={styles.sectionContent}>
-					<SkeletonField />
-				</div>
-			</section>
-			
-			{/* Personal Information Section */}
-			<section className={styles.section}>
-				<div className={styles.sectionHeader}>
-					<Heading tag="h2" variant="subsection" className={styles.sectionTitle}>
-						{t('PERSONAL_INFORMATION')}
-					</Heading>
-					<div className={styles.editButtonSkeleton} />
-				</div>
-				<div className={styles.sectionContent}>
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-					<SkeletonField />
-				</div>
-			</section>
+			<Tabs className={styles.tabs}>
+				<TabPane label="Contact" key="contact">
+					<section className={styles.section}>
+						<div className={styles.editButtonContainer}>
+							<div className={styles.editButtonSkeleton} />
+						</div>
+						<div className={styles.sectionContent}>
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+						</div>
+					</section>
+				</TabPane>
+				
+				<TabPane label="Billing" key="billing">
+					<section className={styles.section}>
+						<div className={styles.editButtonContainer}>
+							<div className={styles.editButtonSkeleton} />
+						</div>
+						<div className={styles.sectionContent}>
+							<SkeletonField />
+						</div>
+					</section>
+				</TabPane>
+				
+				<TabPane label="Personal" key="personal">
+					<section className={styles.section}>
+						<div className={styles.editButtonContainer}>
+							<div className={styles.editButtonSkeleton} />
+						</div>
+						<div className={styles.sectionContent}>
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+							<SkeletonField />
+						</div>
+					</section>
+				</TabPane>
+			</Tabs>
 		</div>
 	);
 };

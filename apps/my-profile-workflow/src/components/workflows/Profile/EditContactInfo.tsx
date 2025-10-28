@@ -2,6 +2,7 @@ import { useMutation } from '@apollo/client';
 import Button from '@athena/spark/Button';
 import Heading from '@athena/spark/Heading';
 import Signpost from '@athena/spark/Signpost';
+import Close from '@athena/spark/icons/Close';
 import useIsMobile from '@athena/spark/useIsMobile';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,7 @@ import { AmplitudeButton } from '~shared/buttons/Amplitude';
 import LinkButton from '~shared/buttons/LinkButton';
 import usePatientQuery from '~shared/hooks/usePatientQuery';
 import useAlert from '~shared/stores/useAlert';
+import usePatient from '~shared/stores/usePatient';
 import useWorkflowJWT from '~shared/stores/useWorkflowJWT';
 import {
 	ErrorsState,
@@ -38,13 +40,15 @@ interface PutPatientResponse {
 }
 
 interface EditContactInfoProps {
-	readonly patient: Patient;
-	readonly setPatient: (patient: Patient) => void;
+	readonly patient?: Patient;
+	readonly setPatient?: (patient: Patient) => void;
+	readonly onCancel?: () => void;
 }
 
 const EditContactInfo: React.FC<EditContactInfoProps> = ({
-	patient,
-	setPatient,
+	patient: patientProp,
+	setPatient: setPatientProp,
+	onCancel,
 }) => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -52,6 +56,11 @@ const EditContactInfo: React.FC<EditContactInfoProps> = ({
 	const { setJWT } = useWorkflowJWT();
 	const isMobile = useIsMobile();
 	const formCardRef = useRef<HTMLDivElement>(null);
+	
+	// Use patient from store if not provided as prop
+	const { patient: patientFromStore, setPatient: setPatientInStore } = usePatient();
+	const patient = patientProp || patientFromStore;
+	const setPatient = setPatientProp || setPatientInStore;
 
 	const [putPatient, { loading: putPatientLoading }] =
 		useMutation<PutPatientResponse>(PUT_PATIENT);
@@ -174,7 +183,11 @@ const EditContactInfo: React.FC<EditContactInfoProps> = ({
 						mobilePhone: input.phone.mobilePhone,
 					},
 				});
-				navigate(RoutePath.Profile);
+				if (onCancel) {
+					onCancel();
+				} else {
+					navigate(RoutePath.Profile);
+				}
 			} else {
 				setAlert({}, 'Missing token');
 			}
@@ -183,21 +196,46 @@ const EditContactInfo: React.FC<EditContactInfoProps> = ({
 		}
 	};
 
+	const handleCancel = () => {
+		if (onCancel) {
+			onCancel();
+		} else {
+			navigate(RoutePath.Profile);
+		}
+	};
+
 	return (
 		<div className={styles.container} ref={formCardRef} tabIndex={0}>
-			<div className={styles.header}>
-				<LinkButton
-					to={RoutePath.Profile}
-					styleAs="text"
-					className={styles.cancelLink}
-				>
-					{t('CANCEL')}
-				</LinkButton>
-			</div>
+			{!onCancel && (
+				<div className={styles.header}>
+					<LinkButton
+						to={RoutePath.Profile}
+						styleAs="text"
+						className={styles.cancelLink}
+					>
+						{t('CANCEL')}
+					</LinkButton>
+				</div>
+			)}
 			
-			<Heading tag="h1" variant="page" className={styles.pageTitle}>
-				Edit {t('CONTACT_INFORMATION')}
-			</Heading>
+			{!onCancel && (
+				<Heading tag="h1" variant="page" className={styles.pageTitle}>
+					Edit {t('CONTACT_INFORMATION')}
+				</Heading>
+			)}
+			
+			{onCancel && (
+				<div className={styles.editButtonContainer}>
+					<button
+						type="button"
+						onClick={handleCancel}
+						className={styles.cancelButton}
+					>
+						<Close />
+						{t('CANCEL')}
+					</button>
+				</div>
+			)}
 			
 			<Signpost type="info" className={styles.signpost}>
 				{REQUIRED_MARKER} {t('REQUIRED_FIELD_SIGNPOST')}

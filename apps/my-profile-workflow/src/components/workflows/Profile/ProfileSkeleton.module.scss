@@ -44,6 +44,17 @@
 	color: var(--text-primary, #2e2e2e);
 }
 
+.tabs {
+	:global(.fe_c_tabs__labels) {
+		padding-left: 0 !important;
+	}
+	
+	:global(.fe_c_tab-pane) {
+		padding-left: 0 !important;
+		padding-right: 0 !important;
+	}
+}
+
 .sectionTitle {
 	/* Section Heading */
 	font-family: 'Source Serif Pro', serif !important;
@@ -68,13 +79,11 @@
 	}
 }
 
-.sectionHeader {
+.editButtonContainer {
 	display: flex;
-	justify-content: space-between;
+	justify-content: flex-start;
 	align-items: center;
 	margin-bottom: 16px;
-	padding-bottom: 8px;
-	border-bottom: 1px solid var(--Border-Primary, #949494);
 }
 
 .editButtonSkeleton {

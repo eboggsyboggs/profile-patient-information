@@ -1,4 +1,5 @@
 import { useMutation } from '@apollo/client';
+import Close from '@athena/spark/icons/Close';
 import useIsMobile from '@athena/spark/useIsMobile';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,7 @@ import LinkButton from '~shared/buttons/LinkButton';
 import usePatientQuery from '~shared/hooks/usePatientQuery';
 import FormCard from '~shared/misc/FormCard';
 import useAlert from '~shared/stores/useAlert';
+import usePatient from '~shared/stores/usePatient';
 import useWorkflowJWT from '~shared/stores/useWorkflowJWT';
 import {
 	ErrorsState,
@@ -24,20 +26,26 @@ import {
 	TokenResponse,
 } from '~types/shared';
 import DemographicsCard from '../PatientInfo/components/DemographicsCard';
+import PatientInfo from '../PatientInfo/components/PatientInfo';
 
 interface PutPatientResponse {
 	putPatient: TokenResponse;
 }
 
 interface EditPersonalInfoProps {
-	readonly patient: Patient;
-	readonly setPatient: (patient: Patient) => void;
+	readonly patient?: Patient;
+	readonly setPatient?: (patient: Patient) => void;
+	readonly onCancel?: () => void;
 }
 
 const EditPersonalInfo: React.FC<EditPersonalInfoProps> = ({
-	patient,
-	setPatient,
+	patient: patientProp,
+	setPatient: setPatientProp,
+	onCancel,
 }) => {
+	const { patient: patientFromStore, setPatient: setPatientInStore } = usePatient();
+	const patient = patientProp || patientFromStore;
+	const setPatient = setPatientProp || setPatientInStore;
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { setAlert } = useAlert();
@@ -64,6 +72,7 @@ const EditPersonalInfo: React.FC<EditPersonalInfoProps> = ({
 
 	const [errorsState, setErrorsState] = useState<ErrorsState>({
 		birthDate: '',
+		email: '',
 	});
 
 	useEffect(() => {
@@ -141,7 +150,11 @@ const EditPersonalInfo: React.FC<EditPersonalInfoProps> = ({
 						birthDate: input.info.birthDate,
 					},
 				});
-				navigate(RoutePath.Profile);
+				if (onCancel) {
+					onCancel();
+				} else {
+					navigate(RoutePath.Profile);
+				}
 			} else {
 				setAlert({}, 'Missing token');
 			}
@@ -150,36 +163,91 @@ const EditPersonalInfo: React.FC<EditPersonalInfoProps> = ({
 		}
 	};
 
+	const handleCancel = () => {
+		if (onCancel) {
+			onCancel();
+		} else {
+			navigate(RoutePath.Profile);
+		}
+	};
+
+	const setPatientInfoVal = (prop: string, value: any) => {
+		return setPatientInfo((prevPersonalInfo) => ({
+			...prevPersonalInfo,
+			info: {
+				...prevPersonalInfo.info,
+				[prop]: value,
+			},
+		}));
+	};
+
 	return (
 		<div ref={formCardRef} tabIndex={0}>
+			{onCancel && (
+				<div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '16px' }}>
+					<button
+						type="button"
+						onClick={handleCancel}
+						style={{
+							display: 'flex',
+							alignItems: 'center',
+							gap: '8px',
+							padding: '4px 8px',
+							borderRadius: '4px',
+							color: 'var(--components-button-text-only-label, #0275d4)',
+							fontFamily: 'Source Sans Pro, sans-serif',
+							fontSize: '20px',
+							fontWeight: 600,
+							lineHeight: '24px',
+							textDecoration: 'none',
+							cursor: 'pointer',
+							background: 'transparent',
+							border: 'none',
+						}}
+					>
+						<Close />
+						{t('CANCEL')}
+					</button>
+				</div>
+			)}
 			<FormCard
 				showRequiredFieldSignpost
-				header={{
-					children: (
-						<>
-							<LinkButton
-								to={RoutePath.Profile}
-								styleAs="text"
-							>
-								← {t('BACK_TO_PROFILE')}
-							</LinkButton>
-							<div>{t('PERSONAL_INFORMATION')}</div>
-							<p className="demographicsCopy">{t('DEMOGRAPHICS_INFO')}</p>
-						</>
-					),
-				}}
+				{...(!onCancel && {
+					header: {
+						children: (
+							<>
+								<LinkButton
+									to={RoutePath.Profile}
+									styleAs="text"
+								>
+									← {t('BACK_TO_PROFILE')}
+								</LinkButton>
+								<div>{t('PERSONAL_INFORMATION')}</div>
+								<p className="demographicsCopy">{t('DEMOGRAPHICS_INFO')}</p>
+							</>
+						),
+					},
+				})}
 				onSubmit={handleSubmit}
 				body={
-					<DemographicsCard
-						patientInfo={patientInfo}
-						setPatientInfo={setPatientInfo}
-					/>
+					<>
+						<PatientInfo
+							info={patientInfo.info}
+							errorsState={errorsState}
+							setErrorsState={setErrorsState}
+							setVal={setPatientInfoVal}
+						/>
+						<DemographicsCard
+							patientInfo={patientInfo}
+							setPatientInfo={setPatientInfo}
+						/>
+					</>
 				}
 				footer={{
 					buttonLeft: (
 						<AmplitudeButton
 							action="Cancel"
-							onClick={() => navigate(RoutePath.Profile)}
+							onClick={handleCancel}
 							fullWidth={isMobile}
 							size="large"
 							variant="outline"

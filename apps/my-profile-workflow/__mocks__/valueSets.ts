@@ -9,16 +9,18 @@ import {
 const MockValueSets: ValueSets = {
 	ethnicities: {
 		en: [
-			{ text: 'MEXICAN', value: '2148-5' },
-			{ text: 'VENEZUELAN', value: '2147-3' },
-			{ text: 'CUBAN', value: '2146-4' },
-			{ text: 'DOMINICAN', value: '2145-2' },
+			{ text: 'Mexican', value: '2148-5' },
+			{ text: 'Venezuelan', value: '2147-3' },
+			{ text: 'Cuban', value: '2146-4' },
+			{ text: 'Dominican', value: '2145-2' },
+			{ text: 'Not Hispanic or Latino', value: '2186-5' },
 		],
 		es: [
-			{ text: 'MEXICAN en ESPANOL', value: '2148-5' },
-			{ text: 'VENEZUELAN en ESPANOL', value: '2147-3' },
-			{ text: 'CUBAN en ESPANOL', value: '2146-4' },
-			{ text: 'DOMINICAN en ESPANOL', value: '2145-2' },
+			{ text: 'Mexicano', value: '2148-5' },
+			{ text: 'Venezolano', value: '2147-3' },
+			{ text: 'Cubano', value: '2146-4' },
+			{ text: 'Dominicano', value: '2145-2' },
+			{ text: 'No Hispano o Latino', value: '2186-5' },
 		],
 	},
 	ethnicityGroups: {
@@ -93,16 +95,18 @@ const MockValueSets: ValueSets = {
 	},
 	races: {
 		en: [
-			{ text: 'AMERICAN INDIAN', value: '1004-1' },
-			{ text: 'ACOMA', value: '1004-2' },
-			{ text: 'BARBADIAN', value: '1004-3' },
-			{ text: 'SIOUX', value: '1004-4' },
+			{ text: 'American Indian or Alaska Native', value: '1002-5' },
+			{ text: 'Asian', value: '2028-9' },
+			{ text: 'Black or African American', value: '2054-5' },
+			{ text: 'Native Hawaiian or Other Pacific Islander', value: '2076-8' },
+			{ text: 'White', value: '2106-3' },
 		],
 		es: [
-			{ text: 'AMERICAN INDIAN en ESPANOL', value: '1004-1' },
-			{ text: 'ACOMA en ESPANOL', value: '1004-2' },
-			{ text: 'BARBADIAN en ESPANOL', value: '1004-3' },
-			{ text: 'SIOUX en ESPANOL', value: '1004-4' },
+			{ text: 'Indio Americano o Nativo de Alaska', value: '1002-5' },
+			{ text: 'Asiático', value: '2028-9' },
+			{ text: 'Negro o Afroamericano', value: '2054-5' },
+			{ text: 'Nativo de Hawái u Otras Islas del Pacífico', value: '2076-8' },
+			{ text: 'Blanco', value: '2106-3' },
 		],
 	},
 	sexes: {

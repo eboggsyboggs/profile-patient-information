@@ -85,11 +85,11 @@ export const formatEthnicityGroups = (
 	return {
 		en: valueSets.en.map((ethnicityGroup: ValueSet) => ({
 			...ethnicityGroup,
-			text: ethnicityGroup.value === hispanicOrLatino ? 'Yes' : 'No',
+			text: ethnicityGroup.value === hispanicOrLatino ? 'Hispanic or Latino' : 'Not Hispanic or Latino',
 		})),
 		es: valueSets.es.map((ethnicityGroup: ValueSet) => ({
 			...ethnicityGroup,
-			text: ethnicityGroup.value === hispanicOrLatino ? 'Sí' : 'No',
+			text: ethnicityGroup.value === hispanicOrLatino ? 'Hispano o Latino' : 'No Hispano o Latino',
 		})),
 	};
 };
