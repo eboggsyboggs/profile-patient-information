@@ -1,0 +1,13 @@
+{
+  "buildCommand": "cd apps/my-profile-workflow && pnpm install && pnpm run build",
+  "outputDirectory": "apps/my-profile-workflow/dist",
+  "framework": null,
+  "installCommand": "pnpm install",
+  "devCommand": "cd apps/my-profile-workflow && pnpm run dev",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
