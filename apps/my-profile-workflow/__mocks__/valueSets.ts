@@ -95,10 +95,10 @@ const MockValueSets: ValueSets = {
 	},
 	races: {
 		en: [
-			{ text: 'American Indian or Alaska Native', value: '1002-5' },
+			{ text: 'American Indian Or Alaska Native', value: '1002-5' },
 			{ text: 'Asian', value: '2028-9' },
-			{ text: 'Black or African American', value: '2054-5' },
-			{ text: 'Native Hawaiian or Other Pacific Islander', value: '2076-8' },
+			{ text: 'Black Or African American', value: '2054-5' },
+			{ text: 'Native Hawaiian Or Other Pacific Islander', value: '2076-8' },
 			{ text: 'White', value: '2106-3' },
 		],
 		es: [

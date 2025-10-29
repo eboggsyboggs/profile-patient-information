@@ -114,12 +114,14 @@ const ProfileView: React.FC<ProfileViewProps> = ({ patient }) => {
 		return phoneNumber;
 	};
 	
-	// Format date for display
+	// Format date for display (MM/DD/YYYY)
 	const formatDateDisplay = (dateString: string) => {
 		if (!dateString) return '';
 		const parts = dateString.split('-');
 		if (parts.length === 3) {
-			return `${parts[1]}/${parts[2]}/${parts[0]}`;
+			// dateString is in YYYY-MM-DD format, convert to MM/DD/YYYY
+			const [year, month, day] = parts;
+			return `${month}/${day}/${year}`;
 		}
 		return dateString;
 	};
